@@ -3,7 +3,7 @@
 **Version:** 8.0  
 **Owner:** Gio  
 **Status:** Operational — hardening in progress; AI-powered audit and observer enhancements planned  
-**Last Updated:** 2026-11-14  
+**Last Updated:** 2026-12-04  
 **Scope:** Current architecture, remaining operational work, AI Observer evolution, and future learning initiatives
 
 ---
@@ -52,7 +52,7 @@ The roadmap now has **two active, parallel tracks**:
 
 ## SECTION 2 — VERIFIED CURRENT ARCHITECTURE
 
-*Point-in-time summary: November 14, 2026. Consult the linked service and architecture files for details; this section is intentionally concise.*
+*Point-in-time summary: November 14, 2026, with the December 4 pve-prod-03 RAM upgrade incorporated. Consult the linked service and architecture files for details; this section is intentionally concise.*
 
 ### 2.1 Physical Hosts and Cluster
 
@@ -60,11 +60,13 @@ The roadmap now has **two active, parallel tracks**:
 |---|---|---|---|
 | `pve-prod-01` | Minisforum MS-A2, Ryzen 9 7945HX, 32 GiB class RAM | `192.168.10.11` | Primary Proxmox node; PVE 9.1.6; U5–U6 |
 | `pve-prod-02` | Dell OptiPlex 5000 SFF, i7-12700, 48 GB RAM, mirrored NVMe | `192.168.10.12` | Replacement Proxmox node; PVE 9.2.26; U17; switch port 19 |
-| `pve-prod-03` | Lenovo ThinkCentre M90q Tiny, i7-10700, 24 GB RAM, mirrored NVMe | `192.168.10.13` | Third Proxmox voting node; PVE 9.2.26; U7; switch port 16 |
+| `pve-prod-03` | Lenovo ThinkCentre M90q Tiny, i7-10700, 48 GB RAM, mirrored NVMe | `192.168.10.13` | Third Proxmox voting node; PVE 9.2.26; U7; switch port 16 |
 | `nas-prod-01` | i5-13400, 32 GB RAM, Rosewill RSV-L4412U, Unraid 7.3.4 | `192.168.10.10` | NAS, Plex, Docker PBS, NUT server; U8–U11 |
 | `pi-prod-01` | Raspberry Pi 4B | `192.168.10.20` | Beszel hub, Uptime Kuma; shares U7 shelf with Lenovo; **no QDevice** |
 
 `homelab-v3` has **three online voting nodes, quorum of two, and no Proxmox HA**. Cluster quorum does not provide automatic recovery of guests stored on local ZFS. The physical boot redundancy of nodes 02/03 is implemented, but destructive single-drive boot-failover testing has not been performed.
+
+**December 4 capacity update:** The Lenovo was upgraded from 24 GB to 48 GB RAM and verified online after reboot. Total installed Proxmox cluster RAM is now 128 GB (32 + 48 + 48 GB). No HA or guest-placement change is implied by the memory upgrade.
 
 The original OptiPlex 3070 Micro and PBS VM 103 are **retired**, not reserve production nodes.
 
@@ -620,9 +622,10 @@ The PBS Proxmox storage ID `pbs-prod-01` is retained for compatibility even thou
 | November 14, 2026 | Authentik moved to Lenovo node 03; updated backup and rack verification | **Implemented and verified** |
 | November 2026 | Four MCP integrations plus Komodo coverage of three Docker hosts | **Implemented and end-to-end verified** at the defined read-only tool boundary |
 | November 14, 2026 | Unified roadmap revised for a one-time AI enhancement audit and future observer phases A/B/C | **Roadmap updated; new audit/extension phases are not yet implemented** |
+| December 4, 2026 | pve-prod-03 RAM increased from 24 GB to 48 GB; cluster installed RAM increased to 128 GB | **Implemented and verified** at the Proxmox host recognition/online boundary |
 
 **Roadmap maintenance rule:** Update this file when project goals, milestone status, or architectural direction changes. Record detailed implementation procedures and verified service settings in their existing dedicated documents. The roadmap is a plan, not proof that a future capability is already deployed.
 
 ---
 
-_Homelab v3.0 Master Roadmap | v8.0 | Current plan, verified architecture, and AI-assisted evolution | 2026-11-14_
+_Homelab v3.0 Master Roadmap | v8.0 | Current plan, verified architecture, and AI-assisted evolution | 2026-12-04_

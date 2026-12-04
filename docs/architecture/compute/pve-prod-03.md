@@ -2,7 +2,7 @@
 
 **Role:** Third compute and quorum member; hosts secondary AdGuard DNS (`dns-prod-02`, CT 102) and Authentik (`auth-prod-01`, VM 104)  
 **Status:** Active — added to Homelab v3 in November 2026  
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-04
 
 ---
 
@@ -12,7 +12,7 @@
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | **Model**        | Lenovo ThinkCentre M90q Tiny                                                                                                 |
 | **CPU**          | Intel Core i7-10700 (8 cores / 16 threads)                                                                                   |
-| **RAM**          | 24 GB DDR4 SO-DIMM (16 GB + 8 GB); ~23.2 GiB usable in Proxmox                                                               |
+| **RAM**          | 48 GB DDR4 SO-DIMM; ~46.75 GiB usable in Proxmox; exact DIMM layout not recorded                                                               |
 | **Boot Drive 1** | Toshiba KXG60ZNV512G NVMe 512 GB (`/dev/nvme0n1`)                                                                            |
 | **Boot Drive 2** | SK hynix HFS512GDE9X081N NVMe 512 GB (`/dev/nvme1n1`)                                                                        |
 | **Boot Storage** | ZFS RAID-1 mirror (`rpool`) with `rpool/data` for guest disks                                                                |
@@ -39,6 +39,13 @@ The hardware maintenance was followed by live Proxmox health checks confirming:
 The exact rack-unit placement and current switch-port connection have not been independently documented following the physical relocation.
 
 **Firmware verification remains open.** The earlier documented BIOS was M2WKT61A. Although a newer firmware package was reviewed before maintenance, successful installation of M2WKT65A has not been confirmed by a post-maintenance BIOS version readback.
+
+### RAM Upgrade — December 4, 2026
+
+- Installed RAM increased from 24 GB to 48 GB DDR4 SO-DIMM.
+- Post-reboot Proxmox Summary reported 46.75 GiB usable RAM; live read-only Proxmox checks independently confirmed the node online, approximately 46.7 GiB usable, 5.66 GiB used (12.1%), 41.1 GiB available, and 0% I/O wait. All three cluster nodes were online.
+- Total installed cluster RAM increased from 104 GB to 128 GB (32 GB + 48 GB + 48 GB).
+- No guest memory allocation, storage, network, or HA changes are documented as part of this upgrade. Exact DIMM sizes, speed, and extended memory-test results have not been verified.
 
 ---
 

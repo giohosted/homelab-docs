@@ -1,6 +1,6 @@
 # Architecture Decisions Log
 
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-04
 
 ---
 
@@ -115,13 +115,25 @@
 
 ### Third Compute — Lenovo ThinkCentre M90q (`pve-prod-03`) — November 2026
 
-**Decision (implemented):** Add a Lenovo ThinkCentre M90q Tiny (i7-10700, 24 GB RAM, mirrored 2×512 GB NVMe) as the third Proxmox voting node at `192.168.10.13/24`.
+**Decision (implemented):** Add a Lenovo ThinkCentre M90q Tiny (i7-10700, initially 24 GB RAM, mirrored 2×512 GB NVMe) as the third Proxmox voting node at `192.168.10.13/24`.
 
 **Why:** Increase compute flexibility and establish a healthy 3-node quorum without retaining the earlier Raspberry Pi QDevice. Spread primary and secondary AdGuard onto separate hypervisors.
 
 **Implementation:** Removed QDevice before adding Lenovo; configured ZFS RAID-1, VLAN-aware `vmbr0`, and joined `homelab-v3`. Moved secondary AdGuard CT 102 to this node; temporarily hosted Immich VM 105 while `pve-prod-02` was replaced. By November 13, VM 105 was moved to the new Dell, leaving CT 102 as the only guest **at that time**. On November 14, Authentik VM 104 was migrated from `pve-prod-01` to `pve-prod-03`, and is now hosted alongside CT 102. The application and PBS post-migration checks passed.
 
 **Limits:** Proxmox HA remains disabled. Independent boot from each Lenovo SSD and the later BIOS update remain unverified.
+
+---
+
+### pve-prod-03 RAM Upgrade — December 4, 2026
+
+**Decision (implemented):** Increase the Lenovo ThinkCentre M90q Tiny from 24 GB to 48 GB DDR4 SO-DIMM RAM to provide additional compute headroom.
+
+**Verification:** After reboot, the Proxmox Summary reported 46.75 GiB usable. The read-only Proxmox integration independently confirmed that all three nodes were online and pve-prod-03 recognized approximately 46.7 GiB usable RAM, with 5.66 GiB used (12.1%), 41.1 GiB available, and 0% I/O wait at the time of the check. Total installed cluster RAM increased from 104 GB to 128 GB.
+
+**Limits:** This verifies host recognition and online state, not extended RAM stability testing or application-level health. Exact DIMM layout and speed have not been confirmed. No guest allocation, storage, network, or HA changes are documented for this upgrade.
+
+**Related documentation:** `architecture/compute/pve-prod-03.md`, `architecture/hardware/inventory.md`, `00-roadmap.md`.
 
 ---
 

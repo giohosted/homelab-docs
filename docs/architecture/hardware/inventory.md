@@ -1,6 +1,6 @@
 # Hardware Inventory
 
-**Last Updated:** 2026-11-14 (Proxmox compute, guest placement, and post-maintenance inventory refreshed; NAS drive verification remains dated 2026-10-31 and other sections retain their own prior verification dates)
+**Last Updated:** 2026-12-04 (pve-prod-03 RAM upgrade verified; November 14 compute/guest placement and other prior verification dates retained; NAS drive verification remains dated 2026-10-31)
 
 ---
 
@@ -100,7 +100,7 @@ See `architecture/compute/pve-prod-02.md`.
 |---|---|
 | **Model** | Lenovo ThinkCentre M90q Tiny |
 | **CPU** | Intel Core i7-10700 (8C / 16T) |
-| **RAM** | 24 GB DDR4 SO-DIMM (16 + 8 GB) |
+| **RAM** | 48 GB DDR4 SO-DIMM; ~46.75 GiB usable in Proxmox; exact DIMM layout not recorded |
 | **Boot Storage** | 2×512 GB NVMe (Toshiba KXG60ZNV512G + SK hynix HFS512GDE9X081N), ZFS RAID-1 |
 | **Networking** | 1 GbE RJ45 → USW-Pro-Max-24, port 16 in last verified layout |
 | **OS** | Proxmox VE 9.2.26, kernel `7.0.14-28-pve` |
@@ -118,6 +118,7 @@ See `architecture/compute/pve-prod-02.md`.
 **Notes:**
 
 - Added as the third voting cluster node after removal of the former QDevice from pi-prod-01.
+- December 4, 2026: upgraded RAM from 24 GB to 48 GB. Post-reboot Proxmox Summary showed 46.75 GiB usable; live Proxmox integration confirmed the node online and recognizing the additional memory. Exact DIMM layout and extended memory-test results remain unverified.
 - `local-zfs`, `nas-isos-p2` (same NAS ISO share as node 02), and `pbs-prod-01` are available.
 - On November 13, the ZFS mirror was ONLINE; Toshiba SSD reported 28% endurance used, SK hynix 0%, no known data errors.
 - The ZFS mirror was checked again November 14 and remained `ONLINE` with zero reported read, write, and checksum errors.
@@ -160,6 +161,8 @@ See `architecture/compute/pve-prod-03.md` and `services/infra/authentik.md`.
 | pve-prod-03 | Lenovo ThinkCentre M90q Tiny | 192.168.10.13 | 9.2.26 | CT 102, VM 104 |
 
 All three nodes were online and the cluster was quorate during the November 14 live verification.
+
+**Installed cluster RAM (December 4, 2026):** 128 GB total (pve-prod-01: 32 GB; pve-prod-02: 48 GB; pve-prod-03: 48 GB), increased from 104 GB. All three nodes were online during the December 4 live memory verification; other cluster architecture verification dates remain unchanged.
 
 The former Raspberry Pi QDevice was removed before the Lenovo joined the cluster. The third Proxmox node now provides the additional quorum vote directly.
 
