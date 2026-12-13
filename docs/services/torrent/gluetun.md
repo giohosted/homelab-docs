@@ -5,7 +5,7 @@
 **Image:** qmcgaw/gluetun:latest  
 **Compose:** `/opt/stacks/torrent/compose.yaml`  
 **Appdata:** `/opt/appdata/gluetun/`  
-**Last Updated:** 2026-03-16
+**Last Updated:** 2026-12-12
 
 ---
 
@@ -62,17 +62,24 @@ ProtonVPN assigns a forwarded port on every VPN connection. Gluetun handles this
 4. `VPN_PORT_FORWARDING_UP_COMMAND` runs `/gluetun/scripts/qbit-set-port.sh {{PORT}}`
 5. Script logs into qBittorrent WebUI via API and sets the listen port to match
 
-The forwarded port changes on every VPN reconnection. The script handles this automatically — no manual intervention needed.
+The forwarded port may change on VPN reconnection. The up hook synchronizes it; the down hook invokes the same script with `0`. Automatic up-hook behavior was verified on December 12, 2026; the down-hook reset was not independently tested.
 
 ### Port Forward Script
 
 Located at `/opt/appdata/gluetun/scripts/qbit-set-port.sh` — mounted read-only into the container at `/gluetun/scripts/`.
 
-The script:
-- Reads `QBIT_USER` and `QBIT_PASS` from Gluetun's environment (`.env` file)
-- Logs into qBittorrent WebUI via cookie-based auth
-- Sets `listen_port`, `random_port=false`, `upnp=false` via the qBittorrent API
-- Retries up to 30 times with 2 second delays (handles slow qBittorrent startup)
+December 12 hardening retained the existing script path and hooks. It reads the existing environment credentials without printing them, validates its input, uses bounded retries and a temporary cookie, serializes invocation with BusyBox-compatible nonblocking `flock`, checks authentication by querying the version, checks the settings API response and reads back the listen port. The installed Gluetun image has `wget` and `mktemp`; `curl` and `jq` were not available. qBittorrent 5.3.1 can return an empty successful login response; version readback is used to establish authentication. Errors are sanitized and return a nonzero exit status.
+
+Compose hooks (existing):
+
+```yaml
+VPN_PORT_FORWARDING_UP_COMMAND: '/bin/sh -c "/gluetun/scripts/qbit-set-port.sh {{PORT}}"'
+VPN_PORT_FORWARDING_DOWN_COMMAND: '/bin/sh -c "/gluetun/scripts/qbit-set-port.sh 0"'
+```
+
+Pre-change backups are under `/opt/appdata/gluetun/scripts/`, including `qbit-set-port.sh.bak-20261212T183122Z` and `qbit-set-port.sh.bak-auth-20261212T183944Z`. Consult the deployed script for the exact source; no reconstructed script is supplied here.
+
+**Verified:** Manual port synchronization succeeded; the controlled full-stack deployment later executed the automatic up hook successfully. Authenticated version and port readback succeeded and matching TCP/UDP VPN-interface listeners were observed. The most recent port observed in that test was 33866 (not a static port).
 
 ### Verifying Port Forwarding
 ```bash
@@ -132,12 +139,18 @@ labels:
 Check Gluetun logs: `docker logs gluetun`. Look for WireGuard connection errors or DNS failures. ProtonVPN Chicago servers are P2P-capable — if no servers are available Gluetun will retry automatically.
 
 ### Port not updating in qBittorrent
-The port script runs once when Gluetun first obtains the forwarded port. If qBittorrent restarts after the script ran, the listen port reverts to the value in its config file. Fix: restart the full stack so Gluetun re-runs the script after qBittorrent is ready.
+
+Check Gluetun health and the current forwarded-port file first. If healthy, reapply the current forwarded port with the installed script:
+
 ```bash
-cd /opt/stacks/torrent
-docker compose down
-docker compose up -d
+docker exec gluetun /bin/sh -c '/gluetun/scripts/qbit-set-port.sh "$(cat /tmp/gluetun/forwarded_port)"'
 ```
+
+Verify the returned success/readback and TCP/UDP listeners. If qBittorrent fails to start, compare the shared namespace ID before attempting a full restart.
+
+### Stale qBittorrent Network Namespace
+
+On December 9, 2026, an independent Gluetun recreation left qBittorrent referencing the removed container ID. The error was `joining network namespace of container: No such container`. See `qbittorrent.md` for scoped recovery. For routine updates, deploy the entire `torrent` Compose stack through Komodo with Force Recreate and the configured Post Deploy readiness check. See `runbooks/updating-containers.md`. A successful controlled deployment and automatic up hook were observed December 12; the corrected Komodo Post Deploy hook is configured but has not yet been observed executing.
 
 ### Verifying VPN is active
 ```bash
@@ -152,6 +165,26 @@ docker inspect gluetun | grep -i "Status"
 ```
 
 ---
+
+## Host-side Registration Service — Operational Inventory
+
+An existing host-side registration service was retained at the operator's direction. It is separate from the VPN killswitch, port-forwarding script and Docker Compose project. The following records its local deployment and recovery dependencies, not approval of its use with any external service.
+
+| Component | Local location |
+|-----------|----------------|
+| Executable | `/usr/local/bin/mam-ip-register.py` |
+| systemd service | `mam-ip-register.service` (runs as `gio:gio`) |
+| systemd timer | `mam-ip-register.timer` (approximately five-minute interval) |
+| State directory | `/opt/appdata/gluetun/mam/` |
+| State files | `mam.cookies`, `registered-ip`, `registration.lock` |
+
+December 12 changes improved error handling, state preservation and temporary-file cleanup. A digest-pinned curl helper is used by the deployed service. The helper image was missing after a deployment; pulling the existing pinned image restored availability. The local script was subsequently changed to pull missing images, with Python compilation and an unchanged-state service run verified. Automatic missing-image recovery has not yet been observed in a subsequent natural event. Eight offline mocked cases had passed before the pull-policy change. The external-service authorization/approval status is not established. No credentials, external API payloads, or operational tracker instructions are included here.
+
+Local script backups: `.bak-20261212T024616Z` and `.bak-pull-20261212T190733Z` appended to the executable path. The script and systemd units are outside `/opt/stacks` and `/opt/appdata`; see `runbooks/backup-schedule.md` and `runbooks/backup-restore.md` for the unverified file-level recovery coverage.
+
+### Credential-handling limitation
+
+A December Komodo deployment log exposed a qBittorrent credential. The operator elected to defer remediation pending an upstream fix. No credential rotation or environment-file restructuring was implemented. Avoid copying raw deployment logs or secrets into documentation; whether other credentials were exposed was not established.
 
 ## Notes
 

@@ -2,13 +2,13 @@
 
 **Host:** docker-prod-01 (192.168.30.11)  
 **Status:** Active  
-**Last Updated:** 2026-11-06
+**Last Updated:** 2026-12-12
 
 ---
 
 ## Overview
 
-Calibre-Web-Automated is the ebook library manager. It watches an ingest folder for new ebook files, automatically imports them into the Calibre library, and deletes the ingest copy after import. The original download file in qBittorrent's download folder is untouched — seeding continues uninterrupted.
+Calibre-Web-Automated is the ebook library manager. It watches an ingest folder for new ebook files, automatically imports them into the Calibre library, and deletes the ingest copy after import. When the import only unlinks the ingest-side entry and does not modify shared file contents, the original download file remains available. qBitrr manages its subsequent retention and cleanup.
 
 ---
 
@@ -168,16 +168,22 @@ A successful end-to-end verification should also include opening the application
 
 1. User requests ebook in Shelfmark.
 2. Shelfmark sends torrent to qBittorrent with category `ebooks`.
-3. qBittorrent downloads to `/data/downloads/books/ebooks/downloads` — seeds permanently from here.
+3. qBittorrent downloads to `/data/downloads/books/ebooks/downloads` — seeds according to the applicable qBitrr policy.
 4. Shelfmark hardlinks completed file to `/data/downloads/books/ebooks/ingest` (= `/books` inside Shelfmark container).
 5. CWA detects file in `/cwa-book-ingest`, imports it to `/calibre-library` (= `/data/media/books/ebooks`), deletes the hardlink from ingest.
 6. Original file in `/data/downloads/books/ebooks/downloads` is untouched — qBittorrent continues seeding.
 
-> **Why this works:** CWA deletes the hardlink in ingest, not the original file in downloads. The two files share the same inode — deleting one leaves the other intact. qBit's copy survives.
+> **Why this works:** CWA deletes the hardlink in ingest, not the original file in downloads. Where a hardlink was successfully created, the directory entries share an inode — deleting one leaves the other intact. In-place edits affect both links; do not assume hardlink success or unchanged data without verification. The operator retained the existing hardlink mode during the December audit.
 
 > **NETWORK_SHARE_MODE=true is required.** Without it, CWA's file watcher does not reliably detect new files on NFS-mounted paths.
 
 ---
+
+## Shelfmark Existing-library Detection — December 12, 2026
+
+The existing Calibre library database was confirmed at `/data/media/books/ebooks/metadata.db` (approximately 592 KiB at review). Shelfmark now mounts that directory read-only as `/calibre-library` and uses `/calibre-library/metadata.db` for its existing-book detection. The Shelfmark runtime user (2000:2000) successfully listed the database and the application indexed 72 books. CWA retains its existing read/write library mount and remains responsible for imports and modifications. No CWA container recreation or permission change was required.
+
+The new read-only bind mount belongs to the Shelfmark service in `/opt/stacks/books/compose.yaml`, not CWA. See `shelfmark.md` for deployment and verification. On restore, verify the database exists and the Shelfmark mount is read-only; do not grant Shelfmark write access to the managed library for this integration.
 
 ## Troubleshooting
 
@@ -292,7 +298,7 @@ Ensure the Compose file retains the override when restoring the stack or rebuild
 
 - CWA is internal only — no reason to expose the library manager externally.
 - `HARDCOVER_TOKEN` must never be committed to git — lives in `/opt/stacks/books/.env` which is gitignored.
-- The Calibre library at `/data/media/books/ebooks` is on the NFS-mounted `/data` share — same filesystem as downloads, hardlinks work correctly.
+- The Calibre library at `/data/media/books/ebooks` is on the shared NFS-mounted `/data` filesystem. This supports the intended hardlink architecture, but ebook hardlink creation and full torrent-based ebook cleanup have not been independently verified during the December audit.
 - CWA uses HTTP internally; HTTPS is terminated by Traefik.
 - The custom health check must not follow redirects.
 - Future image updates should retain the health-check override defined in Compose.

@@ -6,7 +6,7 @@
 **Compose:** `/opt/stacks/books/compose.yaml`  
 **Appdata:** `/opt/appdata/shelfmark/`  
 **URL:** `https://shelf.giohosted.com`  
-**Last Updated:** 2026-11-09
+**Last Updated:** 2026-12-12
 
 ---
 
@@ -36,6 +36,7 @@ In November 2026, the integration was tested successfully with a direct EPUB dow
 | Field | Value |
 |-------|-------|
 | Image | `ghcr.io/calibrain/shelfmark:latest` |
+| Version | 1.8.0 (December 2026 audit) |
 | Compose | `/opt/stacks/books/compose.yaml` |
 | Appdata | `/opt/appdata/shelfmark/` |
 | URL | `https://shelf.giohosted.com` |
@@ -50,13 +51,14 @@ The image, runtime user, and network configuration are carried forward from the 
 
 ## Volumes
 
-The following bind mounts were verified using `docker inspect shelfmark` during the November 2026 troubleshooting session.
+The first five bind mounts were verified during the November 2026 investigation; the read-only Calibre library mount was added and verified on December 12, 2026 CST.
 
 | Host Path | Container Path | Purpose |
 |-----------|---------------|---------|
 | `/opt/appdata/shelfmark/config` | `/config` | Shelfmark configuration and database |
 | `/data/downloads/books/ebooks/ingest` | `/books` | Ebook destination monitored by CWA |
 | `/data/media/books/audiobooks` | `/audiobooks` | Audiobook library destination |
+| `/data/media/books/ebooks` | `/calibre-library` (read-only) | Existing Calibre metadata detection |
 | `/data/downloads/books/audiobooks/downloads` | `/data/downloads/books/audiobooks/downloads` | Audiobook torrent download source |
 | `/data/downloads/books/ebooks/downloads` | `/data/downloads/books/ebooks/downloads` | Ebook torrent download source |
 
@@ -148,11 +150,23 @@ The Authentik provider was created during the Homelab v3 deployment rather than 
 | qBittorrent URL | `http://gluetun:8080/` |
 | Ebook category | `ebooks` |
 | Audiobook category | `audiobooks` |
-| Historically documented download directory | `/downloads` |
+| Separate download directories | Disabled; existing qBittorrent category paths |
+| Completion action | Keep |
+| Give up with no seeders | 0 |
+| Minimum seeders | 1 |
+| Stall timeout | 60 minutes (previously 15) |
+| Remove dead torrents after | 24 hours (previously 6) |
+| Usenet client | None |
 
 **Important:** The qBittorrent URL must use `gluetun`, not `qbittorrent`, because qBittorrent runs inside Gluetun's network namespace.
 
-The `/downloads` setting is retained from the original Shelfmark configuration documentation. The effective torrent save paths are category-specific and must agree with the bind mounts documented above.
+The UI displayed `/downloads` in gray, apparently as placeholder text (the stored underlying value was not independently inspected); separate download directories were disabled. The effective torrent save paths are category-specific and must match the bind mounts above.
+
+### Incomplete Download Cleanup Ownership
+
+Shelfmark's active-job stall handling and abandoned-download cleanup are separate from qBitrr. The 60-minute stall timeout and 24-hour abandoned cleanup are configured, not a guaranteed minimum retention interval. Cancellation can remove partial data; abandoned cleanup is intended for Shelfmark-added inactive items without an active job owner. qBitrr book-category stalled removal was disabled separately (`StalledDelay = -1`); the ARR instance policies and completed-torrent policy were retained.
+
+December 8–9 logs recorded explicit Shelfmark cancellations and removal with files. The initiating cause (user cancellation, timeout or another trigger) was not established. December 11 logs also recorded a separate qBitrr stalled public audiobook removal. Do not attribute every missing torrent to the same service. Revised cleanup behavior and interactions with incomplete downloads remain pending natural verification.
 
 ### qBitrr Integration
 
@@ -181,7 +195,7 @@ See `services/torrent/qbitrr.md` for the authoritative Qbitrr configuration.
 | Hardlink torrents | Enabled | Enabled |
 | qBittorrent category | `ebooks` | `audiobooks` |
 
-The organization settings and naming templates are retained from the original deployment documentation.
+The organization settings and naming templates were retained during the December 12 audit. Global concurrent downloads: 5; per-source limit: 0; status timeout: 3600 seconds. Word separator unset; automatic sidebar opening off; browser notification preference None.
 
 ### Torrent Downloads vs. Direct Downloads
 
@@ -224,7 +238,7 @@ In this architecture, the ingest directory is a staging location.
 
 CWA can remove the ingest-side directory entry after processing without necessarily removing a separately linked download-side file.
 
-However, the final ebook library copy is managed by CWA. Its retention should be verified independently of the original torrent download.
+However, in-place changes through either hardlink affect the same inode; archive extraction may be skipped with hardlink mode. Actual hardlink creation across separate container bind mounts was not verified for ebooks in this audit. The operator explicitly retained the existing settings because no new import failure was established. The final ebook library copy is managed by CWA and its retention should be verified independently of the original download.
 
 **Do not assume a completed torrent guarantees that CWA successfully imported the ebook.**
 
@@ -278,7 +292,7 @@ It does not establish that the private-tracker-specific MAM rules have been test
 
 ### Overview
 
-Shelfmark does not independently enforce seeding time or ratio requirements.
+Shelfmark is not the designated completed-torrent seeding-policy manager. Source-specific seeding overrides are not used in the reviewed configuration. Its incomplete-job cleanup remains independent.
 
 qBittorrent handles torrent transfers, while qBitrr manages the configured seeding policies.
 
@@ -307,47 +321,18 @@ Public audiobook cleanup has been verified through a real download.
 
 ### MyAnonamouse Private-Tracker Policy
 
-MAM requires additional seeding protection.
-
-The following tracker-specific configuration was verified in qBitrr:
-
-```toml id="s21a6"
-[[qBit.Trackers]]
-Name = "MyAnonamouse"
-URI = "myanonamouse.net"
-Priority = 10
-MaxUploadRatio = 1.0
-MaxSeedingTime = 1209600
-HitAndRunMode = "and"
-MinSeedRatio = 1.0
-MinSeedingTimeDays = 14
-TrackerUpdateBuffer = 3600
-AddTrackerIfMissing = false
-RemoveIfExists = false
-```
-
-**Policy intent:** MAM torrents must satisfy both the configured 14-day minimum seeding duration and 1.0 upload ratio before being cleared for cleanup.
-
-The configuration includes a one-hour tracker-update buffer to account for reporting delays.
+The tracker-specific local retention configuration is maintained in `services/torrent/qbitrr.md`. The December 12, 2026 revision supersedes the previous 14-day and individual-ratio policy. qBitrr startup and TOML validation passed; the new retention and removal behavior remains pending end-to-end verification. This is not a certification of tracker compliance. Avoid manual deletion of files with outstanding obligations.
 
 ### Verification Status
 
 | Behavior | Status |
 |----------|--------|
-| Public audiobook download | Verified |
-| Public audiobook library import | Verified |
-| Public audiobook automatic torrent cleanup | Verified |
-| Audiobook playback after cleanup | Verified |
-| Direct EPUB import into CWA | Verified |
-| MAM tracker matching | Not yet verified with a live torrent |
-| MAM 14-day and 1.0-ratio enforcement | Not yet verified end-to-end |
+| Public audiobook download, import, cleanup and playback | Verified in November; another cleanup observed December 11 |
+| Direct EPUB import into CWA | Verified in November |
+| Prior tracker-specific protection beyond public one-hour limit | Observed before December revision |
+| Revised tracker-specific retention and eventual cleanup | Not yet verified end-to-end |
 | Torrent-based ebook cleanup | Not yet verified end-to-end |
-
-**Important:** Do not consider MAM compliance validated merely because the configuration parses and qBitrr starts correctly.
-
-A future real-world MAM torrent should be used to verify that the tracker override protects the torrent beyond the public one-hour limit.
-
-Until then, avoid manually removing MAM torrents before confirming their actual tracker obligations are satisfied.
+| Revised stalled/abandoned cleanup | Configured; natural verification pending |
 
 ### qBittorrent Global Limits
 
@@ -374,7 +359,7 @@ Do not re-enable it without reviewing the MAM implications.
 
 ### Integration Responsibilities
 
-**Shelfmark:** Discovery, requests, downloading coordination, file routing, and import.
+**Shelfmark:** Discovery, requests, downloading coordination, file routing, import, and incomplete/abandoned-job cleanup.
 
 **qBittorrent:** Torrent transfers and seeding.
 
@@ -389,6 +374,53 @@ These responsibilities should remain distinct when troubleshooting.
 For example, a qBitrr cleanup event does not establish that Shelfmark successfully imported a file, and an import failure does not necessarily indicate a qBittorrent or qBitrr problem.
 
 ---
+
+## December 12, 2026 Settings Audit (v1.8.0)
+
+### Existing Library Detection
+
+**Calibre:** Added `/data/media/books/ebooks:/calibre-library:ro` to Shelfmark's service volumes in `/opt/stacks/books/compose.yaml`. Compose validated successfully. Only Shelfmark was recreated (`docker compose up -d --no-deps --pull never --force-recreate shelfmark`). The runtime mount was verified read-only and UID/GID 2000 could read `/calibre-library/metadata.db`. In Settings → General, enabled existing-book detection and set the database path to `/calibre-library/metadata.db`; test indexed **72 books**. Backup: `/opt/appdata/shelfmark/compose.yaml.bak-20261213T011416Z` (UTC). No CWA container changes were required.
+
+**Audiobookshelf:** Enabled existing-audiobook detection using `http://audiobookshelf:80` over `proxy`, a dedicated restricted local ABS guest account `shelfmark`, and a dedicated API key named `Shelfmark Library Integration`. Library IDs left blank. Connection/indexing test returned **14 audiobooks**. The operator reported success after the integration tests; detailed match results were not separately captured. The key is sensitive and is not recorded here. See `audiobookshelf.md` for account details and recovery.
+
+General: Theme Auto; title `Book Search & Download`; CWA and ABS links use their existing HTTPS hostnames. Ebook formats enabled: EPUB, MOBI, AZW3, FB2, DJVU, CBZ, CBR. Audiobook formats enabled: M4B, MP3, M4A, MP4, FLAC, OGG, WMA, AAC, WAV, OPUS, ZIP, RAR.
+
+### Search, Authentication and Notifications
+
+| Area | Reviewed state |
+|------|----------------|
+| Search mode | Universal; English; default Ebook; combined selector on, forced combined off; Hardcover for both content types; release links and series/narrator/bitrate columns on |
+| Authentication | Authentik OIDC; scopes `openid email profile`; group claim `groups`; `admins` admin group; authorization and auto-provision enabled; local break-glass retained; SSO worked |
+| Users | Local admin, Gio (OIDC admin), Nancy (OIDC regular); per-user delivery, search and notification settings enabled; requests disabled |
+| Notifications | Discord via Apprise; Download failed only; test succeeded; do not document webhook secret |
+| Hardcover Sync | Scheduled sync and automatic downloads disabled; existing inactive settings retained |
+| Metadata | Hardcover and Google Books enabled; Open Library enabled during audit; Hardcover automatic removal from list disabled; relevance default retained; Moly.hu, Databáze knih and DNB unused |
+| Network | TLS certificate validation enabled; DNS Auto; Tor disabled; proxy None; ordinary Docker network, not the VPN namespace |
+
+Unauthorized-user rejection and local fallback login were not tested in this audit. API key restriction at the provider was optional, not confirmed. App-level DNS routing was not independently audited.
+
+### Advanced
+
+| Setting | Value |
+|---------|-------|
+| Base path / custom script | Unset |
+| Debug / log level | Off / Info |
+| Queue / progress intervals | 5s / 1s |
+| Custom script path mode / JSON payload | Absolute / Off |
+| Completed path wait | 60s |
+| Remote path mappings | None |
+| Cover cache | Enabled, TTL 0, maximum 500 MB |
+| Metadata cache | Enabled; search results 300s, book details 600s |
+
+### Release-source Integration and Security
+
+Prowlarr enabled at `http://prowlarr:9696/`; connection test succeeded against 3.1.0.5799. Prowlarr seed preferences disabled to retain local policy ownership. Individual indexer health and optional enrichment credentials were not independently verified by that test. Direct Download and AudiobookBay were enabled at review; no source-priority or mirror changes were made. Jackett, Newznab, Soulseek, Libgen Search, Webshare.cz and IRC are intentionally disabled. Third-party domain trust and availability were not independently verified; use only authorized content.
+
+Direct Download generic retry settings: 10 retries, 5-second delay, 300-second search timeout; content-type routing disabled. Built-in browser helper configured with sandbox disabled; optional sandboxing would require reviewing the image's seccomp requirements before changing Compose. Avoid unnecessary browser-based integrations against untrusted sites. No sandbox or reverse-proxy changes implemented.
+
+### Verification Boundaries
+
+All 20 settings sections were reviewed or confirmed unused. The library integrations, notification test, SSO and Prowlarr connection were confirmed; actual revised stalled cleanup, ebook hardlink lifecycle, and eventual revised torrent retention remain unverified. The underlying cause of every historical cancellation remains unknown.
 
 ## Backup & Restore
 
@@ -408,8 +440,9 @@ The original migration procedure was:
 2. Restore the expected ownership and permissions for UID/GID `2000:2000`.
 3. Confirm the current Docker Compose bind mounts.
 4. Correct any stale qBittorrent and Prowlarr URLs from the previous deployment.
-5. Start the Shelfmark container.
+5. Verify the read-only `/calibre-library` mount is present; start Shelfmark.
 6. Verify login, search, download, and import functionality.
+7. Test both existing-library integrations and the Discord failure notification; ensure the ABS account/API key is still valid and protected.
 
 Do not assume that restored configuration files contain the current container paths or connection URLs.
 
@@ -613,10 +646,10 @@ Verify:
 - The torrent is in a category managed by qBitrr.
 - The tracker URL matches the MAM tracker configuration.
 - `HitAndRunMode = "and"` is configured.
-- The 14-day and ratio requirements are represented correctly.
+- The current local retention policy matches `services/torrent/qbitrr.md`.
 - The actual qBitrr logs explain any cleanup decision.
 
-**MAM-specific end-to-end behavior remains unverified as of November 9, 2026.**
+**The revised December retention policy has not yet been verified end-to-end.**
 
 Do not manually delete a private-tracker torrent without confirming its tracker obligations.
 
@@ -646,8 +679,7 @@ If the settings page becomes unresponsive, distinguish between ordinary UI slown
 
 ### Configured but Awaiting Verification
 
-- MAM torrents remaining protected beyond the normal one-hour public-torrent cleanup period.
-- MAM cleanup only after both minimum seeding duration and ratio obligations are satisfied.
+- Revised December retention and eventual cleanup (prior protection beyond the one-hour threshold observed).
 - Complete torrent-based ebook import and subsequent cleanup.
 - Long-term absence of recurring stale NFS file handles.
 
@@ -670,7 +702,7 @@ If the settings page becomes unresponsive, distinguish between ordinary UI slown
 - Ebook and audiobook torrent download paths are mounted inside Shelfmark using their matching `/data/downloads/books/...` paths.
 - The old audiobook container path `/books/audiobooks/downloads` is incorrect for the current deployment.
 - Public torrent seeding is no longer indefinite; qBitrr manages one-hour cleanup.
-- MAM tracker-specific seeding is configured for a 14-day minimum and 1.0 ratio using AND logic, but live verification remains outstanding.
+- Tracker-specific local retention settings were revised December 12; see `services/torrent/qbitrr.md` for the current configuration and verification boundaries.
 - qBittorrent's global 60-minute seeding stop rule was disabled to avoid conflicts with MAM.
 - The November 2026 stale-file-handle incident was resolved by restarting Shelfmark. Its underlying trigger remains unknown.
 - See `services/torrent/qbitrr.md` for the authoritative seeding and tracker settings.

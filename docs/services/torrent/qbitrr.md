@@ -3,11 +3,11 @@
 **Role:** Torrent and ARR instance manager — health monitoring, automated search, seeding control  
 **Host:** docker-prod-01 (192.168.30.11)  
 **Image:** `feramance/qbitrr:latest`  
-**Version:** 5.14.9-1 (verified November 2026)  
+**Version:** 5.14.10-1 (verified December 12, 2026)  
 **Compose:** `/opt/stacks/torrent/compose.yaml`  
 **Appdata:** `/opt/appdata/qbitrr/`  
 **URL:** `https://qbitrr.giohosted.com/ui`  
-**Last Updated:** 2026-11-09
+**Last Updated:** 2026-12-12
 
 ---
 
@@ -24,10 +24,10 @@ qBitrr is configured to:
 - Re-search failed and stalled downloads.
 - Filter unwanted files using extension allowlists and exclusion patterns.
 - Manage public torrents using 60-minute seeding limits.
-- Apply tracker-specific MAM seeding requirements to ebooks and audiobooks.
+- Apply configured tracker-specific local retention safeguards to ebooks and audiobooks.
 - Maintain torrent-tracking state in a SQLite database.
 
-**Verification status:** Public audiobook downloading, importing, automatic torrent removal, and continued playback have been tested successfully. MAM tracker-specific protection is configured but has not yet been validated with a real MAM torrent.
+**Verification status:** Public audiobook downloading, importing, automatic torrent removal, and continued playback have been tested successfully. Tracker-specific retention beyond the public one-hour limit was observed under the previous policy; revised December retention and eventual cleanup are not yet verified end-to-end.
 
 ---
 
@@ -174,7 +174,7 @@ qBitrr is the primary seeding-policy manager.
 | Public Sonarr/Radarr torrents | 60-minute seeding limit | Configured |
 | Public ebook torrents | 60-minute seeding limit | Configured |
 | Public audiobook torrents | 60-minute seeding limit | End-to-end verified |
-| MyAnonamouse ebooks/audiobooks | At least 14 days AND ratio 1.0 | Configured; live tracker behavior pending verification |
+| MyAnonamouse ebooks/audiobooks | Tracker-specific local retention (see override below) | Revised configuration and startup verified; end-to-end behavior pending |
 
 Automatic cleanup applies to torrents managed by these qBitrr categories and instances. Unmanaged categories are not guaranteed to receive the same cleanup.
 
@@ -214,45 +214,48 @@ The verified category seeding settings are:
 MaxUploadRatio = -1
 MaxSeedingTime = 3600
 RemoveTorrent = 2
+StalledDelay = -1
+IgnoreTorrentsYoungerThan = 180
 ```
 
 This establishes the default one-hour seeding policy for the managed book categories.
 
+### Books Categories — Stalled Download Ownership (December 12, 2026)
+
+The `[qBit.CategorySeeding]` `StalledDelay` was changed from `0` to `-1` to disable qBitrr's stalled-download removal for the two book categories. Shelfmark retains its own incomplete-job and abandoned-download handling; qBitrr retains completed-torrent policy ownership. The four ARR instance settings remain at their previously documented values (`StalledDelay = 15` and associated protections).
+
+The configuration change was isolated to that key, validated as TOML, and qBitrr restarted successfully. Backup: `/opt/appdata/qbitrr/config.toml.bak-stalled-20261212T212657Z`. Actual stalled-retention behavior under the revised settings remains pending natural verification. See `services/books/shelfmark.md` for the separate Shelfmark cancellation behavior.
+
 ### MAM Tracker Override
 
-The old `[qBit.CategorySeeding.Trackers.myanonamouse]` definition was replaced with the supported `[[qBit.Trackers]]` structure.
+The legacy `[qBit.CategorySeeding.Trackers.myanonamouse]` definition was replaced with the supported `[[qBit.Trackers]]` structure in November 2026. The original 14-day and 1.0 individual-ratio policy was superseded on December 12, 2026 (CST).
 
-The verified current configuration is:
+Current local configuration (validated on disk):
 
 ```toml
 [[qBit.Trackers]]
 Name = "MyAnonamouse"
 URI = "myanonamouse.net"
 Priority = 10
-MaxUploadRatio = 1.0
-MaxSeedingTime = 1209600
+MaxUploadRatio = -1
+MaxSeedingTime = 345600
 HitAndRunMode = "and"
-MinSeedRatio = 1.0
-MinSeedingTimeDays = 14
+MinSeedRatio = 0.0
+MinSeedingTimeDays = 3
+HitAndRunMinimumDownloadPercent = 10
+HitAndRunPartialSeedRatio = 1.0
 TrackerUpdateBuffer = 3600
 AddTrackerIfMissing = false
 RemoveIfExists = false
 ```
 
-**Policy intent:**
+This records the operator's local retention settings, not an assertion of tracker approval or compliance. The installed v5.14.10-1 source was inspected in `arss/torrent_limits.py` and `qbit_category_manager.py`. It treats nonpositive ordinary limits as unset, permits time-only minimum protection when the minimum ratio is zero, and subtracts the tracker buffer from reported seeding time before evaluating minimum-time clearance. The category manager merges tracker overrides over category defaults; actual removal is delegated to the torrent state machine. Stalled-upload observation can also contribute to ordinary time-limit eligibility. Consequently a configured cleanup threshold is not a guaranteed deletion timestamp.
 
-- Identify torrents whose tracker matches `myanonamouse.net`.
-- Require a minimum upload ratio of 1.0.
-- Require at least 14 days of seeding.
-- Use `HitAndRunMode = "and"` so both minimum requirements must be met before clearance.
-- Apply a 3,600-second buffer to accommodate tracker-statistics reporting lag.
-- Avoid automatically adding or removing tracker URLs.
+Incomplete torrents use distinct logic and the configured partial-download thresholds were not changed. Shelfmark can also cancel or clean up abandoned downloads independently. Do not assume these mechanisms protect all tracker obligations. The operator must verify authorization, applicable rules and actual status independently before removing files.
 
-The configured maximum seeding time is 1,209,600 seconds, equivalent to 14 days.
+**Change verification:** The full TOML was parsed before and after the four intended value changes; the comparison confirmed no unrelated values changed. qBitrr restarted at 23:19–23:20 CST on December 12, initialized its database and all 13 workers without reported configuration errors. The category manager reported an already-running worker (alive). Existing seeding protection beyond the old public one-hour threshold was observed before this change; the revised policy's eventual removal behavior, partial handling and immediate post-restart torrent presence have not yet been independently confirmed.
 
-**Important verification boundary:** TOML parsing, worker startup, and the presence of this tracker definition have been verified. A real MAM download has not yet been observed remaining protected through the public torrent's 60-minute threshold. Do not describe tracker-specific compliance as end-to-end verified until that test succeeds.
-
-**Tracker caution:** Keep a MAM torrent seeding until its tracker recognizes the required obligations as satisfied. Do not manually remove it merely because the local client reports a sufficient ratio and elapsed time.
+Backup: `/opt/appdata/qbitrr/config.toml.bak-seeding-20261213T051436Z` (UTC timestamp).
 
 ### Verified Public Audiobook Workflow
 
@@ -596,10 +599,19 @@ Inspect startup logs for worker initialization.
 
 ### Configured but Not Yet Verified End-to-End
 
-- MAM tracker matching and continued seeding beyond the public 60-minute limit.
-- MAM protection until both the minimum time and upload ratio are satisfied.
+- Revised December tracker-specific retention and eventual cleanup (previous policy protected a real torrent beyond the public one-hour threshold).
+- Actual stalled-book retention and partial-download clearance under the revised configuration; immediate post-restart torrent presence not independently checked.
 - New stalled-torrent detection followed by successful removal and replacement under the corrected configuration.
 - Torrent-based ebook import and subsequent cleanup, distinct from the successful direct-download EPUB test.
+
+### December 12, 2026 Verification
+
+- qBitrr v5.14.10-1 observed on restart, all 13 worker processes initialized, category manager alive and SQLite WAL checkpoint successful.
+- A second public audiobook cleanup was observed December 11, at approximately one hour.
+- Book category stalled removal disabled; other ARR policies preserved.
+- Local tracker override revised in four fields and TOML verified; no full lifecycle test under the new settings yet.
+- A historical category cleanup of a stalled public audiobook was recorded on December 11. Separate Shelfmark cancellation events were also recorded; attribution for every disappearance remains unresolved.
+- Torrent stack recovery after Gluetun recreation documented in `gluetun.md` and `qbittorrent.md`.
 
 ### Optional Improvements
 

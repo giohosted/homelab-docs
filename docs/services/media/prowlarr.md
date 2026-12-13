@@ -3,7 +3,7 @@
 **Host:** docker-prod-01 (192.168.30.11)  
 **Container name:** prowlarr  
 **Status:** Running  
-**Last Updated:** 2026-03-16
+**Last Updated:** 2026-12-12
 
 ---
 
@@ -51,6 +51,12 @@ Prowlarr is the indexer manager for the ARR stack. It manages all torrent indexe
 
 ---
 
+## Shelfmark Integration — December 2026
+
+Shelfmark uses `http://prowlarr:9696/` over the shared `proxy` network with its configured API key. The December 12 connection test succeeded against Prowlarr **3.1.0.5799**. Shelfmark is an API consumer, not an additional ARR application synchronized by Prowlarr. Shelfmark's source-specific seed preferences are disabled; qBitrr remains the designated completed-torrent policy manager.
+
+The December 8–9 incident included failed Shelfmark searches through Prowlarr. The operator updated the affected indexer credential separately; the subsequent Shelfmark connection test verifies the Prowlarr API, not every indexer's health. Prowlarr is on ordinary Docker networking, outside Gluetun's shared VPN namespace. Do not assume that credentials for separate service purposes are interchangeable. Do not record API keys, session credentials or raw sensitive logs. See `services/books/shelfmark.md` for the audit and remaining verification.
+
 ## FlareSolverr
 
 FlareSolverr is configured as a proxy in Prowlarr for indexers that require Cloudflare bypass:
@@ -70,4 +76,4 @@ Indexers that require FlareSolverr are tagged with `flaresolverr` in Prowlarr. O
 
 - Indexers are managed here only — do not add indexers directly in individual ARR instances
 - Not exposed externally — internal only via `local-only@docker` Traefik middleware
-- If an indexer shows as failing, check FlareSolverr is running before assuming the indexer is down
+- If an indexer shows as failing, check its own error and whether it is tagged to use FlareSolverr; a Prowlarr connection test alone does not establish indexer health.

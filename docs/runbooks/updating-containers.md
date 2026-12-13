@@ -193,6 +193,47 @@ Procedure
 6. Verify container health and application functionality, including dependent services, then inspect logs.
 7. If any Compose files changed, review and commit those changes through runbooks/git-workflow.md.
 Do not assume that every Komodo update action affects only the selected container. A Compose-stack operation can recreate multiple services depending on its settings and dependencies. Current UI labels/actions should be checked before use.
+Torrent Stack — Coordinated Deployment (December 12, 2026)
+The torrent stack on docker-prod-01 contains Gluetun, qBittorrent and qBitrr. qBittorrent uses network_mode: service:gluetun. An independent Gluetun recreation on December 9 left qBittorrent referencing the removed container ID; restarting alone could not repair the namespace.
+
+Use a reviewed full-stack Deploy action for routine torrent-stack image changes, especially Gluetun. Do not use a selective Gluetun update when qBittorrent depends on its namespace. In Komodo select docker-prod-01 → torrent, confirm files on server /opt/stacks/torrent/compose.yaml, and verify the stack settings:
+- Poll Updates: on; Auto Update: off; full-stack automatic deployment: off.
+- Pre Pull Images: on; Pre Build: off; Destroy Before Deploy: off.
+- Extra Args: --force-recreate.
+- Post Deploy: path ., shell mode enabled, readiness check and invocation of the existing port synchronization script.
+
+Configured Post Deploy script:
+
+```sh
+set -eu
+echo "Waiting for Gluetun health and VPN port forwarding..."
+for i in $(seq 1 60); do
+    health=$(docker inspect --format '{{.State.Health.Status}}' gluetun 2>/dev/null || true)
+    port=$(docker exec gluetun cat /tmp/gluetun/forwarded_port 2>/dev/null || true)
+    if [ "$health" = "healthy" ] && [ -n "$port" ] && [ "$port" != "0" ]; then
+        echo "Gluetun ready. Forwarded port: $port"
+        docker exec gluetun /gluetun/scripts/qbit-set-port.sh "$port"
+        exit 0
+    fi
+    sleep 2
+done
+echo "ERROR: Gluetun port forwarding readiness timed out." >&2
+exit 1
+```
+
+Validate Compose and review all images and active work before deployment. Record rollback image IDs/digests and preserve known-good images before pulling; the suggested rollback tags for the December deployment were not confirmed. Do not print resolved Compose configuration containing credentials.
+
+After deployment verify:
+- All three containers running, Gluetun healthy and qBittorrent WebUI responding.
+- `docker inspect gluetun --format '{{.Id}}'` matches the ID in `docker inspect qbittorrent --format '{{.HostConfig.NetworkMode}}'`.
+- Forwarded port matches qBittorrent listen port/readback, with TCP/UDP sockets on the VPN interface.
+- qBitrr workers initialized and existing library/download state remains accessible.
+- Post Deploy actually ran in the correct stack; check its result separately from Gluetun's automatic hook.
+
+December 12 controlled full-stack deployment succeeded and the automatic Gluetun hook applied the new forwarded port. The Post Deploy hook was initially saved under the wrong Komodo stack, so it did not execute in that test. The operator subsequently reported correcting the torrent-stack configuration; execution on the next routine deployment and removal of the accidentally configured hook from the Komodo stack have not been separately verified. Do not force another outage solely to test the hook.
+
+The December log exposed a qBittorrent credential; the operator deferred remediation. Do not share raw deployment logs or assume credential exposure was fully assessed. Consult services/torrent/gluetun.md and services/torrent/qbittorrent.md for recovery. Targeted service recreation remains appropriate for independent services, including Shelfmark's read-only library mount change, after validating dependencies and Compose.
+
 Updating Individual Services
 For independent Compose services, prefer a targeted, reviewed operation instead of needlessly restarting a full stack. Where the UI cannot clearly guarantee the intended scope, use Method 2 — CLI with explicit service names and dependencies.
 

@@ -2,7 +2,7 @@
 
 **Host:** docker-prod-01 (192.168.30.11)  
 **Status:** Active  
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-12
 
 ---
 
@@ -206,6 +206,12 @@ The review did not independently inspect individual service-token HTTP headers, 
 
 ---
 
+### Shelfmark Existing-library Integration — December 12, 2026
+
+Shelfmark now queries ABS using the internal Docker endpoint `http://audiobookshelf:80` on `proxy`; no Cloudflare Access bypass or external routing change was required. A dedicated local account `shelfmark` (Guest, enabled) was created. Download, update, delete, upload and e-reader creation permissions were disabled; all libraries/tags were allowed (one library at review). Explicit content-access permission was recommended but not separately verified. A dedicated API key named `Shelfmark Library Integration` was created for this account. No credential value is documented; expiry was not independently confirmed.
+
+Shelfmark's existing-audiobook detection was enabled and its library-ID filter left blank. The test indexed 14 audiobooks. This is an inventory check, not an independent security test of every permission. Preserve the dedicated account/key on restore; retest access from Shelfmark, and never expose the credential in logs or documentation.
+
 ## Audiobook Download Workflow
 
 The current torrent-based workflow is:
@@ -237,33 +243,7 @@ It replaces the original documentation's claim that audiobook torrents seed perm
 
 ### Private Tracker — MyAnonamouse
 
-MyAnonamouse (MAM) torrents have a separate configured policy:
-
-```toml
-[[qBit.Trackers]]
-Name = "MyAnonamouse"
-URI = "myanonamouse.net"
-Priority = 10
-MaxUploadRatio = 1.0
-MaxSeedingTime = 1209600
-HitAndRunMode = "and"
-MinSeedRatio = 1.0
-MinSeedingTimeDays = 14
-TrackerUpdateBuffer = 3600
-AddTrackerIfMissing = false
-RemoveIfExists = false
-```
-
-The intended policy requires both:
-
-- At least 14 days of seeding.
-- At least a 1.0 upload ratio.
-
-**Verification status:** The tracker-specific configuration has been reviewed, but the required MAM behavior has not been verified end-to-end using a real private-tracker torrent.
-
-Do not treat the intended configuration as proof of tracker compliance.
-
-See `services/torrent/qbitrr.md` for authoritative settings and any subsequent changes.
+The tracker-specific local retention configuration is maintained in `services/torrent/qbitrr.md`. The December 12, 2026 revision supersedes the previous 14-day and individual-ratio policy. qBitrr startup and TOML validation passed; the new retention and removal behavior remains pending end-to-end verification. This is not a certification of tracker compliance. Avoid manual deletion of files with outstanding obligations.
 
 ### Verified Public Audiobook Workflow — November 2026
 
@@ -303,6 +283,8 @@ Before restoring:
 5. Verify the `/audiobooks` mount and library path.
 6. Validate application authentication.
 7. Test browser and mobile playback.
+
+Verify the Shelfmark API integration after restoring ABS; the dedicated user/key may need to be re-established if absent from the recovery point.
 
 Cloudflare Access policies and service tokens are managed separately from Audiobookshelf appdata. A Docker appdata restore alone does not recreate all external-access configuration.
 

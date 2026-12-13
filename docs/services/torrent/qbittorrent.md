@@ -3,11 +3,11 @@
 **Role:** Torrent client — runs inside Gluetun VPN network namespace  
 **Host:** docker-prod-01 (192.168.30.11)  
 **Image:** `lscr.io/linuxserver/qbittorrent:latest`  
-**Version:** 5.3.0 (verified November 2026)  
+**Version:** 5.3.1 (verified December 12, 2026; image build 5.3.1_v2.1.3-ls493)  
 **Compose:** `/opt/stacks/torrent/compose.yaml`  
 **Appdata:** `/opt/appdata/qbittorrent/`  
 **URL:** `https://qbittorrent.giohosted.com`  
-**Last Updated:** 2026-11-09
+**Last Updated:** 2026-12-12
 
 ---
 
@@ -203,7 +203,7 @@ qBitrr manages the seeding policies for the four ARR instances and the two book 
 | Radarr-4K | One-hour seeding limit | Configuration verified |
 | Public ebooks | One-hour seeding limit | Configuration verified |
 | Public audiobooks | One-hour seeding limit | End-to-end verified |
-| MyAnonamouse torrents | Minimum 14 days AND 1.0 upload ratio | Configured; live verification pending |
+| MyAnonamouse torrents | Tracker-specific local retention; see qBitrr documentation | Revised configuration verified; full lifecycle pending |
 
 ### ARR Torrent Cleanup
 
@@ -234,38 +234,7 @@ For public torrents, this provides the default one-hour seeding policy.
 
 ### MyAnonamouse (MAM) Exception
 
-MAM torrents have additional private-tracker requirements.
-
-The tracker-specific configuration in qBitrr is:
-
-```toml
-[[qBit.Trackers]]
-Name = "MyAnonamouse"
-URI = "myanonamouse.net"
-Priority = 10
-MaxUploadRatio = 1.0
-MaxSeedingTime = 1209600
-HitAndRunMode = "and"
-MinSeedRatio = 1.0
-MinSeedingTimeDays = 14
-TrackerUpdateBuffer = 3600
-AddTrackerIfMissing = false
-RemoveIfExists = false
-```
-
-**Policy intent:**
-
-- Require at least 14 days of seeding.
-- Require a minimum upload ratio of 1.0.
-- Use AND logic so both requirements are satisfied.
-- Protect matching MAM torrents from the normal public-torrent cleanup policy.
-- Allow for delayed tracker-statistics updates.
-
-**Verification limitation:** The configuration parses correctly and qBitrr workers initialize successfully, but a live MAM torrent has not yet been used to validate the tracker-specific exception.
-
-Until verified, do not manually remove MAM torrents based solely on the local client displaying 14 days of seeding or a ratio of 1.0. Verify the private tracker's actual requirements and recorded status.
-
-Full tracker-policy details are documented in `services/torrent/qbitrr.md`.
+The tracker-specific local retention configuration is maintained in `services/torrent/qbitrr.md`. The December 12, 2026 revision supersedes the previous 14-day and individual-ratio policy. qBitrr startup and TOML validation passed; the new retention and removal behavior remains pending end-to-end verification. This is not a certification of tracker compliance. Avoid manual deletion of files with outstanding obligations.
 
 ### Important File-Retention Behavior
 
@@ -528,6 +497,27 @@ Also verify that Traefik can reach Gluetun on port 8080.
 
 A qBittorrent WebUI failure does not necessarily mean the VPN tunnel itself is down.
 
+### Gluetun Recreated — Stale Shared Network Namespace (December 9, 2026)
+
+After Gluetun was recreated independently, qBittorrent still referenced the old container ID and could not start (`joining network namespace of container: No such container`). qBitrr subsequently could not connect. A normal restart cannot rewrite the stale namespace reference.
+
+Read-only check:
+
+```bash
+docker inspect gluetun --format '{{.Id}}'
+docker inspect qbittorrent --format '{{.HostConfig.NetworkMode}}'
+```
+
+The qBittorrent `container:<ID>` must match the current Gluetun container ID. If Gluetun is healthy and qBittorrent references a removed container, the verified recovery on December 9 was:
+
+```bash
+cd /opt/stacks/torrent
+docker compose up -d --no-deps --force-recreate qbittorrent
+docker compose start qbitrr
+```
+
+Review active downloads and image state before recreating. Then verify the current namespace, WebUI, VPN health, port synchronization and qBitrr startup. For routine updates use the coordinated full-stack procedure in `runbooks/updating-containers.md`; avoid independent Gluetun image updates.
+
 ### Listening Port Not Matching VPN-Forwarded Port
 
 Gluetun obtains a dynamic forwarded port and uses its script to update qBittorrent.
@@ -539,6 +529,14 @@ docker logs gluetun --tail 100
 ```
 
 Review the port-forwarding script and confirm the reported forwarded port matches qBittorrent's active listening port.
+
+The port script was hardened on December 12. It now validates API authentication and reads back the setting, serializes concurrent invocations and reports failure explicitly. With Gluetun healthy and a valid current forwarded port, the existing script can be run to reapply the port without recreating the VPN namespace:
+
+```bash
+docker exec gluetun /bin/sh -c '/gluetun/scripts/qbit-set-port.sh "$(cat /tmp/gluetun/forwarded_port)"'
+```
+
+Check script success and listening TCP/UDP sockets. See `gluetun.md` for implementation and verification details.
 
 **Historical recovery action:** During the initial Homelab v3 deployment, a full torrent-stack restart resolved a port-forward synchronization problem.
 
@@ -572,22 +570,7 @@ Do not assume that all torrent categories share identical policies.
 
 ### MAM Torrent Not Seeding Long Enough
 
-Check both qBittorrent's native limits and qBitrr's tracker rules.
-
-The expected configuration is:
-
-```text
-qBittorrent native global seeding limit: disabled
-
-qBitrr MAM tracker policy:
-  Minimum seed time: 14 days
-  Minimum upload ratio: 1.0
-  Hit-and-run mode: and
-```
-
-MAM compliance remains pending live verification.
-
-Do not manually remove the torrent until the applicable tracker obligations have been confirmed as satisfied.
+Check qBittorrent's native limits, local qBitrr policy and actual torrent state. The native global seeding stop rule remains disabled. Consult `services/torrent/qbitrr.md` for the revised configuration. Do not assume that a locally reported time or ratio proves external obligations are satisfied. The operator should verify those obligations independently before deleting files.
 
 ### Completed Download Missing From Library
 
@@ -630,8 +613,7 @@ The following findings were confirmed during the qBitrr optimization and trouble
 
 ### Configured but Awaiting Live Verification
 
-- MAM tracker matching and protection beyond the public one-hour policy.
-- MAM torrent cleanup only after both the 14-day and 1.0-ratio requirements are satisfied.
+- Revised December tracker-specific retention and cleanup (protection beyond the one-hour limit was previously observed).
 - A newly stalled torrent successfully completing the full automated removal and replacement workflow.
 - Torrent-based ebook cleanup with successful retained library import.
 
@@ -642,6 +624,14 @@ The following findings were confirmed during the qBitrr optimization and trouble
 - Avoid introducing additional download-client automation without evidence of an operational need.
 
 ---
+
+## December 12, 2026 Operational Review
+
+- Coordinated full torrent-stack deployment completed; qBittorrent shared the new Gluetun namespace and the VPN-forwarded port was applied and read back successfully. Both TCP and UDP listeners were observed on the VPN interface.
+- qBittorrent 5.3.1 was verified; image build `5.3.1_v2.1.3-ls493` observed.
+- Shelfmark completion action remains Keep; qBitrr manages completed-torrent cleanup, while Shelfmark retains independent cancellation/abandoned-job cleanup. Do not conflate the two.
+- Revised qBitrr local tracker settings were validated and qBitrr restarted without reported errors at 23:20 CST. Full retention lifecycle and post-restart torrent presence not yet verified.
+- Komodo Force Recreate and Post Deploy are configured for the torrent stack; actual Post Deploy execution is pending a subsequent routine deployment.
 
 ## Notes
 

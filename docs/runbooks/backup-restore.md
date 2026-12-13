@@ -1,6 +1,6 @@
 # Backup & Restore Runbook
 
-**Last Updated:** 2026-11-14  
+**Last Updated:** 2026-12-12  
 **Status:** Docker-based PBS active. Scheduled backups verified across all three Proxmox nodes. Authentik VM 104 backed up successfully after migration. The November 14 **isolated full-VM restore of AI Observer VM 107 to test VM 900 passed** for VM boot and local services. Other guest restores, production-network recovery, PBS maintenance execution, and overall disaster recovery readiness remain unverified.
 
 Procedures for restoring Homelab v3 infrastructure following host failure, data loss, corruption, or application-level problems.
@@ -726,6 +726,12 @@ If a file was deleted or corrupted before the last successful backup, the mirror
 The planned Synology ABB implementation is intended to add historical recovery points, but has not yet been implemented.
 
 ---
+
+### Torrent Stack — Restore Boundary (December 12, 2026)
+
+The existing rsync procedure covers `/opt/stacks` and `/opt/appdata` on participating hosts, not every host-local dependency. When restoring the torrent or books stack, verify the revised Compose mounts, protected environment files, appdata, port-forwarding script and qBitrr configuration from an appropriate recovery point. Verify the separate Komodo stack settings (Force Recreate and Post Deploy) instead of assuming the Compose restore recreates them. The existing host-local registration executable and systemd service/timer are outside the documented rsync scope; confirm an appropriate separate or VM-level recovery point and consult `services/torrent/gluetun.md` for the local inventory. Do not assume external-service approval or restore credentials from untrusted sources. No independent restore test or new backup coverage was completed in December.
+
+When restoring the torrent stack, coordinate Gluetun and qBittorrent recreation so their namespace IDs match; verify port synchronization and worker startup. When restoring the books stack, verify Shelfmark's read-only Calibre mount, ABS integration and failure notification without exposing credentials. See `runbooks/updating-containers.md` and the respective service documentation.
 
 ## Restore — Appdata from rsync Backup
 

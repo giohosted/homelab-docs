@@ -1,6 +1,6 @@
 # Architecture Decisions Log
 
-**Last Updated:** 2026-12-04
+**Last Updated:** 2026-12-12
 
 ---
 
@@ -361,7 +361,7 @@
 
 **Decision:** qBitrr replaces the custom Python sidecar + cron job used in v2.
 
-**Why:** qBitrr manages all 4 ARR instances from a single installation with a proper web UI. The v2 custom sidecar was over-engineered and fragile. qBitrr handles seeding control, MAM compliance (14-day minimum seed time), and torrent health monitoring out of the box.
+**Why:** qBitrr manages all 4 ARR instances from a single installation with a proper web UI. The v2 custom sidecar was over-engineered and fragile. qBitrr handles configured seeding control and torrent health monitoring. The original 14-day tracker-specific policy was a local choice, superseded December 12, 2026; neither configuration establishes tracker compliance.
 
 ---
 
@@ -604,7 +604,7 @@ Started the migrated VM on node 03. The destination ZFS mirror was `ONLINE`, and
 - Mounting at the exact client path (chosen)
     
 
-**Why:** Per Shelfmark documentation, the torrent client directory must be mounted at exactly the same path inside the container as it appears to qBittorrent. If paths differ, hardlink creation fails silently — Shelfmark falls back to copy, the original file in downloads gets deleted after import, and qBit's seeding torrent is broken. Matching the path exactly is the only reliable way to ensure hardlinks work.
+**Why:** Per Shelfmark documentation, the torrent client directory must be mounted at exactly the same path inside the container as it appears to qBittorrent. If paths differ, hardlink creation fails silently — Shelfmark falls back to copy, the original file in downloads gets deleted after import, and qBit's seeding torrent is broken. Matching the client path avoids the need for remote path mappings. Hardlink success also depends on the underlying filesystem and mount layout; actual inode equality must be checked independently.
 
 ---
 
@@ -614,12 +614,12 @@ Started the migrated VM on node 03. The destination ZFS mirror was `ONLINE`, and
 
 **What was considered:**
 
-- Copy mode (no hardlink) — destination is ingest folder, CWA deletes after import, original in downloads also gone, seeding broken
+- Copy mode (no hardlink) — alternative staging strategy; the previous assumption that copying necessarily deletes the download-side original was not established
     
 - Hardlink mode with ingest as destination (chosen)
     
 
-**Why:** Shelfmark warns against hardlinking when the destination is a library ingest folder, because CWA deletes files from ingest after import. The warning assumes the ingest copy IS the only copy. In this setup it is not — the original lives in qBit's download folder, and Shelfmark hardlinks a second inode to ingest. CWA deletes the ingest hardlink; the original in downloads is untouched. Seeding continues. The warning does not apply to this pattern.
+**Why:** When a hardlink is actually created, deleting an ingest-side directory entry does not delete the other link to the same inode. In-place changes to either entry, however, affect shared data, and Shelfmark warns about ingest and archive extraction behavior. The December 12 review retained the existing hardlink configuration at the operator’s direction rather than change a working workflow. Actual ebook inode equality and the full torrent-based ebook lifecycle remain unverified; do not dismiss the application warning.
 
 ---
 
@@ -627,7 +627,7 @@ Started the migrated VM on node 03. The destination ZFS mirror was `ONLINE`, and
 
 **Decision:** Add `audiobooks` and `ebooks` to qBitrr's `ManagedCategories`. Do not add the ARR categories (`sonarr-tv`, `sonarr-anime`, `radarr-1080`, `radarr-4k`) to `ManagedCategories`.
 
-**Why:** These are two different mechanisms in qBitrr. ARR instances are managed via their own `[Sonarr-*]` and `[Radarr-*]` config sections with `Managed = true` — this handles search, import, and torrent health for those categories. `ManagedCategories` is for qBit-level seeding rule management applied directly to torrent categories, independent of ARR. Only `audiobooks` and `ebooks` need this — they have MAM-specific 14-day seeding rules to be configured in Phase 5. The ARR categories are already fully managed through their own config sections.
+**Why:** These are two different mechanisms in qBitrr. ARR instances are managed via their own `[Sonarr-*]` and `[Radarr-*]` config sections with `Managed = true` — this handles search, import, and torrent health for those categories. `ManagedCategories` is for qBit-level seeding rule management applied directly to torrent categories, independent of ARR. Only `audiobooks` and `ebooks` need this — they require category-specific local retention management, originally deferred to Phase 5 and revised December 12, 2026. The ARR categories are already fully managed through their own config sections.
 
 ---
 
@@ -636,6 +636,30 @@ Started the migrated VM on node 03. The destination ZFS mirror was `ONLINE`, and
 **Decision:** Configure MAM-specific seeding rules in qBitrr during Phase 5, not during books stack deployment.
 
 **Why:** The seeding rules are tracker-scoped — they apply only to torrents from MAM, not from AudiobookBay or other sources. No active book torrents exist at deployment time. Configuring tracker-specific logic before any torrents are being managed adds complexity with no immediate benefit. Phase 5 operational hardening is the correct time to set these up alongside the full seeding policy review.
+
+---
+
+### Torrent Stack — Coordinated Recreation and Port Verification (December 12, 2026)
+
+**Decision:** Use full-stack Komodo Deploy with `--force-recreate` for coordinated torrent-stack updates; retain Gluetun's port-forwarding hook and configure an additional Post Deploy readiness check. Do not independently recreate Gluetun during normal updates.
+
+**Why:** A recreated Gluetun invalidates qBittorrent's old network namespace reference. Coordinated recreation repairs the dependency; readiness and API readback address port synchronization races. Full-stack deployment and the automatic up hook were verified. The corrected Komodo Post Deploy execution is still pending a later routine deployment. See `runbooks/updating-containers.md`.
+
+---
+
+### Books Stack — Separate Stalled Job and Completed Retention Ownership (December 12, 2026)
+
+**Decision:** Keep qBitrr as the completed-torrent retention manager and Shelfmark as the incomplete/abandoned-job manager for books. Disable qBitrr book-category stalled removal, retain the ARR policies, and extend Shelfmark's stall and abandoned cleanup thresholds. Revise the previously stricter tracker-specific local retention settings; keep partial safeguards unchanged.
+
+**Why:** Avoid overlapping cleanup mechanisms that may remove an in-progress file unexpectedly. The revised configurations were validated; actual stalled and eventual retention behavior is pending. This is not an assertion of third-party compliance. See `services/torrent/qbitrr.md` and `services/books/shelfmark.md`.
+
+---
+
+### Books Stack — Read-only Existing Library Detection (December 12, 2026)
+
+**Decision:** Shelfmark reads the Calibre metadata database through a read-only bind mount and accesses Audiobookshelf through a dedicated restricted local account and API key using the internal Docker endpoint. Retain CWA and ABS as library owners.
+
+**Why:** Existing-library indicators can prevent duplicate requests without giving Shelfmark write access to the Calibre library or using an administrator's ABS credential. Indexing tests returned 72 ebooks and 14 audiobooks; access permission edge cases were not separately tested. Discord failure-only notifications enabled and tested. Keep unused release-source integrations disabled. See the three books service documents.
 
 ---
 
