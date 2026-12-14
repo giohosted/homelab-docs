@@ -1,0 +1,2843 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Homelab v3.0 — Architecture, runbooks, and build documentation">
+      
+      
+        <meta name="author" content="Gio">
+      
+      
+        <link rel="canonical" href="https://giohosted.github.io/homelab-docs/runbooks/updating-containers/">
+      
+      
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.50">
+    
+    
+      
+        <title>Updating containers - homelab-docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.a40c8224.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#navigate-to-the-stack-directory" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="homelab-docs" class="md-header__button md-logo" aria-label="homelab-docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            homelab-docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Updating containers
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/giohosted/homelab-docs" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    giohosted/homelab-docs
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="homelab-docs" class="md-nav__button md-logo" aria-label="homelab-docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    homelab-docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/giohosted/homelab-docs" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    giohosted/homelab-docs
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../roadmap.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Roadmap
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Architecture
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            Architecture
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/decisions-log/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Decisions Log
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Compute
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            Compute
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/compute/overview.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/compute/pve-prod-01/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    pve-prod-01
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/compute/pve-prod-02/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    pve-prod-02
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/compute/pi-prod-01/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    pi-prod-01
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Hardware
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            Hardware
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/hardware/inventory/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Inventory
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/hardware/rack-layout/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Rack Layout
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Network
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            Network
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/network/overview.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/network/vlan-design/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    VLAN Design
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/network/firewall-rules/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Firewall Rules
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/network/ip-addresses/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    IP Addresses
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/network/dns-rewrites/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    DNS Rewrites
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/network/unifi-setup.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    UniFi Setup
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/network/wireguard-vpn/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    WireGuard VPN
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Storage
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            Storage
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/storage/nas-prod-01/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    nas-prod-01
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/storage/synology/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    synology
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/storage/drives/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Drives
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Services
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            Services
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/services-overview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Media
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            Media
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/plex/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Plex
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/sonarr-tv/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Sonarr (TV)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/sonarr-anime/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Sonarr (Anime)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/radarr-1080p/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Radarr (1080p)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/radarr-4k/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Radarr (4K)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/prowlarr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Prowlarr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/bazarr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Bazarr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/profilarr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Profilarr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/maintainerr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Maintainerr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/seerr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Seerr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/tautulli/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Tautulli
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/media/flaresolverr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Flaresolverr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Books
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            Books
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/books/audiobookshelf/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Audiobookshelf
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/books/calibre-web-automated/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Calibre-Web-Automated
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/books/shelfmark/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Shelfmark
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Torrent
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            Torrent
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/torrent/qbittorrent/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    qBittorrent
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/torrent/gluetun/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Gluetun
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/torrent/mam-seeding-automation.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    MAM Seeding Automation
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Infra
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            Infra
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/infra/traefik/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Traefik
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/infra/authentik/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Authentik
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/infra/adguard/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    AdGuard
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/infra/adguardhome-sync/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    AdGuard Sync
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/infra/cloudflare-tunnel.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Cloudflare Tunnel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/infra/dockman/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dockman
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/infra/homarr.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Homarr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Monitoring
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            Monitoring
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/monitoring/beszel/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Beszel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/monitoring/uptime-kuma/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Uptime Kuma
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/monitoring/healthchecksio/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Healthchecks.io
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Photos
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_7">
+            <span class="md-nav__icon md-icon"></span>
+            Photos
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services/photos/immich/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Immich
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Phases
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            Phases
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase-0-procurement/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 0 — Procurement
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase-1-network/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 1 — Network
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase-2-nas/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 2 — NAS
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase-3-proxmox/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 3 — Proxmox
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase-4-services/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 4 — Services
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase-5-hardening/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 5 — Hardening
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase-6-kubernetes/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 6 — Kubernetes
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Runbooks
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            Runbooks
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backup-restore/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Backup & Restore
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../drive-replacement/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Drive Replacement
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../proxmox-update/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Proxmox Update
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../new-service-checklist.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    New Service Checklist
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../kubernetes/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Kubernetes
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<p>Updating a Docker Container
+Applies to: docker-prod-01, auth-prod-01, immich-prod-01, observer-prod-01
+Last Updated: 2026-12-12
+Overview
+Docker containers in Homelab v3 are managed through Docker Compose stacks under /opt/stacks.</p>
+<p>Updating a container generally involves:
+1. Reviewing the target application's release notes.
+2. Verifying configuration and backup readiness.
+3. Identifying and downloading the intended Docker image.
+4. Recreating the affected container.
+5. Verifying the application and its dependencies.
+Docker Compose updates can be performed through supported management interfaces or directly through the CLI.</p>
+<p>Komodo provides centralized update visibility and stack management for its managed hosts. Dockman was retired and removed from docker-prod-01 in November 2026; use Komodo or the controlled Docker Compose CLI workflow below.</p>
+<p>Not all services should follow the same update procedure. Applications with databases, migrations, or special dependencies may require service-specific runbooks.</p>
+<p>Important: An image update is different from a Compose configuration change. Pulling a newer image does not require a Git commit unless a version-controlled file was modified.</p>
+<p>A successful Docker deployment does not establish that the application is functioning correctly. Operational verification is always required.
+Update Management Strategy
+Komodo Update Monitoring
+Verified configuration — 2026-11-14</p>
+<p>Komodo is used to identify available image updates across managed Docker stacks.</p>
+<p>The following settings were reviewed and configured:
+Setting Configuration
+Poll for Updates    Enabled on managed stacks
+Auto Update Disabled on stacks
+Pre Pull Images Enabled
+Full Stack Auto Update  Disabled
+Global Auto Update schedule Daily, 03:00</p>
+<p>The global schedule supports Komodo's update processing, but automatic stack deployment remains disabled under the verified per-stack settings.</p>
+<p>Operational policy:
+- Use Komodo to identify available updates.
+- Review release notes and compatibility before deploying.
+- Verify application-specific backup requirements.
+- Prefer targeted updates for services with independent dependencies.
+- Use specialized procedures for Authentik, Immich, reverse proxies, and infrastructure management services.
+- Do not enable automatic deployment of critical application updates without a separate risk review.
+Important distinction: Update notifications, image pre-pulling, and container recreation are different operations.</p>
+<p>An available or downloaded image does not mean the running container has been updated.</p>
+<p>An image-update indicator does not establish that a newer application release exists or that a patch is missing. Pinned tags require separate upstream release and security advisory review; verify the actual running image and application version rather than treating the indicator as authoritative.
+AI-Assisted Release Review
+Verified use — 2026-12-12</p>
+<p>The read-only Homelab Komodo integration was used to identify running Authentik versions, correlate them with upstream release information and a security advisory, and confirm the deployed versions after the operator applied a patch.</p>
+<p>Use this approach to supplement Komodo update monitoring:
+- Establish the actual running application version and configured image reference.
+- Review upstream releases, security advisories, and relevant issue reports before selecting a target. An absence of identified regression reports is not a guarantee of compatibility.
+- Prioritize applicable security fixes, and prefer a supported same-family patch over an unrelated release-family upgrade when it addresses the issue.
+- Preserve operator approval, backup checks, controlled deployment, and functional testing. The observer remains read-only and does not automatically apply patches.
+The December 12 Authentik update is a verified example of this workflow; see the Authentik example below and services/infra/authentik.md. This does not establish that continuous monitoring or automated deployment has been implemented for every service.
+Moving Image Tags
+Several Homelab v3 applications use moving image tags, including latest and application-specific stable-release tags.</p>
+<p>Examples include:
+- Traefik: traefik:latest
+- Immich: release
+- Other applications using latest or equivalent rolling tags
+Moving tags are intentional where appropriate, but they introduce additional maintenance considerations.</p>
+<p>A moving tag can reference a new major version without any change to the Compose file.</p>
+<p>Before deploying an update:
+1. Identify the currently running application version.
+2. Review the version represented by the target tag.
+3. Read the relevant migration notes.
+4. Verify backup and rollback readiness.
+5. Avoid silently pulling an unreviewed image during deployment.
+For critical services, consider preserving a locally available version-specific image or recording the previous image digest as part of the rollback plan.
+Before Updating
+6. Review the Release
+Before making changes:
+- Identify the currently deployed version or image.
+- Review the target release notes for breaking changes.
+- Check whether database migrations or configuration changes are required.
+- Identify dependencies that may be affected.
+- Review the relevant service documentation or specialized update runbook.
+Avoid blindly updating critical services simply because a newer image is available.</p>
+<p>Containers using the latest tag require particular care because the tag can point to a different image without a Compose file change.
+2. Verify Backups
+Confirm that the affected application's required configuration and persistent data are protected.</p>
+<p>Depending on the service, this may include:
+- Proxmox Backup Server VM backups.
+- Docker appdata backups.
+- Database-specific backups.
+- Git-excluded .env files.
+- Host-level configuration outside /opt/stacks.
+- Application-generated secrets, certificates, and persistent identifiers.
+An existing backup schedule is not proof that a usable backup exists.</p>
+<p>For database-backed or management-critical services, verify recent successful backups before proceeding with nonurgent updates. For urgent security patches, establish recovery readiness promptly rather than bypassing backup checks.</p>
+<p>AI Observer: VM 107 was included in the configured Proxmox backup-job selection, but no archive was visible during the October 30, 2026 UTC verification. Its recoverable backup status must be checked again before a routine update. This historical finding does not establish its present backup status.</p>
+<p>See runbooks/backup-schedule.md.
+3. Review the Git Working Tree
+On hosts using homelab-infra:
+cd /opt/stacks</p>
+<p>git status -sb
+git status --short --untracked-files=all
+Before synchronizing, fetch and inspect the remote state:
+git fetch origin</p>
+<p>git status -sb</p>
+<p>git log --oneline --left-right origin/main...HEAD</p>
+<p>git diff --name-only HEAD..origin/main
+If the working tree is clean and the branch can fast-forward:
+git merge --ff-only origin/main
+git status -sb
+Alternatively, git pull --ff-only performs the fetch and fast-forward together. Verify that synchronization completed; fetching alone does not update the local branch or working files.</p>
+<p>On observer-prod-01, authenticated Git operations use the credential-helper-disabled procedure described in runbooks/git-workflow.md.</p>
+<p>If local changes are present, review and reconcile them before pulling.</p>
+<p>Do not reset or discard changes merely to make an update proceed.
+Git Synchronization and Runtime Data
+Operational finding — 2026-11-14</p>
+<p>During synchronization of the four Docker hosts, the repository was discovered tracking:</p>
+<p>beszel-agent/beszel_agent_data/fingerprint</p>
+<p>The fingerprint belongs to host-specific Beszel agent runtime state and should not be distributed between hosts through Git.</p>
+<p>The shared repository was corrected to ignore:
+/beszel-agent/beszel_agent_data/
+The previously tracked fingerprint was removed from Git's index without intentionally deleting the original file on the source host.</p>
+<p>Important: Removing a tracked runtime file from Git can still cause Git to delete that file during a subsequent fast-forward on another host.</p>
+<p>On immich-prod-01, the incoming change also removed the now-empty runtime directory. The original fingerprint was recovered from a verified backup, but the running Docker container retained a stale bind mount to the former directory.</p>
+<p>The agent was recovered by recreating only the Beszel container and verifying that:
+- The host and container bind-mounted directories had matching device and inode identities.
+- The container could read the original fingerprint.
+- The container was running without restart loops.
+- The Beszel dashboard displayed current metrics.
+Prevention:
+- Do not commit generated runtime data or host-specific identifiers.
+- Inspect incoming Git deletions before synchronizing production hosts.
+- Preserve affected runtime files before an incoming deletion.
+- Verify Docker bind mounts after changes that remove or recreate host directories.
+- Do not assume a running container is healthy merely because its process remains active.
+See runbooks/git-workflow.md and services/monitoring/beszel.md.
+4. Check the Current Deployment
+From the target stack directory:
+docker compose ps</p>
+<p>docker compose images</p>
+<p>docker compose config --quiet
+Use sudo docker where Docker access requires elevated privileges.</p>
+<p>docker compose config --quiet validates the Compose configuration without printing its resolved environment values.</p>
+<p>If the current configuration is invalid or the service is already unhealthy, investigate before updating.</p>
+<p>For critical infrastructure services, also record the running application version and image reference:
+docker inspect \
+  --format '{{.Name}} =&gt; {{.Config.Image}}' \
+  <container-name>
+Where necessary, record the image ID or digest separately.</p>
+<p>Important: docker compose config --quiet validates Docker Compose syntax and structure. It does not guarantee that the application inside the image accepts every configuration option.</p>
+<p>Application-specific configuration should be validated independently when possible.
+Method 1 — Komodo (UI)
+Supported scope: Docker hosts and Compose stacks registered with Komodo (including docker-prod-01, auth-prod-01, and immich-prod-01). Verify the current registration and permissions before taking action. observer-prod-01 continues to use its documented CLI and systemd procedures for the MCP/tunnel services.</p>
+<p>Komodo provides the centralized UI for update visibility and managed Compose stacks. Automatic stack deployment remains disabled under the documented November 14 configuration; image update detection and pre-pull do not mean an update has been deployed.
+Procedure
+1. Open the existing internal Komodo instance and select the correct server and Compose stack.
+2. Review the current container status, image references and whether an update is available.
+3. Read release notes and verify backups, dependencies, persistent data, and the repository working tree.
+4. Review exactly which services the proposed operation would recreate; use the CLI method when precise single-service scope or rollback control is needed.
+5. Perform only the reviewed, operator-approved update.
+6. Verify container health and application functionality, including dependent services, then inspect logs.
+7. If any Compose files changed, review and commit those changes through runbooks/git-workflow.md.
+Do not assume that every Komodo update action affects only the selected container. A Compose-stack operation can recreate multiple services depending on its settings and dependencies. Current UI labels/actions should be checked before use.
+Torrent Stack — Coordinated Deployment (December 12, 2026)
+The torrent stack on docker-prod-01 contains Gluetun, qBittorrent and qBitrr. qBittorrent uses network_mode: service:gluetun. An independent Gluetun recreation on December 9 left qBittorrent referencing the removed container ID; restarting alone could not repair the namespace.</p>
+<p>Use a reviewed full-stack Deploy action for routine torrent-stack image changes, especially Gluetun. Do not use a selective Gluetun update when qBittorrent depends on its namespace. In Komodo select docker-prod-01 → torrent, confirm files on server /opt/stacks/torrent/compose.yaml, and verify the stack settings:
+- Poll Updates: on; Auto Update: off; full-stack automatic deployment: off.
+- Pre Pull Images: on; Pre Build: off; Destroy Before Deploy: off.
+- Extra Args: --force-recreate.
+- Post Deploy: path ., shell mode enabled, readiness check and invocation of the existing port synchronization script.</p>
+<p>Configured Post Deploy script:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">set</span><span class="w"> </span>-eu
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"Waiting for Gluetun health and VPN port forwarding..."</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">60</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nv">health</span><span class="o">=</span><span class="k">$(</span>docker<span class="w"> </span>inspect<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{.State.Health.Status}}'</span><span class="w"> </span>gluetun<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span><span class="k">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nv">port</span><span class="o">=</span><span class="k">$(</span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>gluetun<span class="w"> </span>cat<span class="w"> </span>/tmp/gluetun/forwarded_port<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span><span class="k">)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$health</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"healthy"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$port</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$port</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span><span class="s2">"0"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Gluetun ready. Forwarded port: </span><span class="nv">$port</span><span class="s2">"</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">        </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>gluetun<span class="w"> </span>/gluetun/scripts/qbit-set-port.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$port</span><span class="s2">"</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">        </span><span class="nb">exit</span><span class="w"> </span><span class="m">0</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="k">fi</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span>sleep<span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="k">done</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"ERROR: Gluetun port forwarding readiness timed out."</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+</code></pre></div>
+<p>Validate Compose and review all images and active work before deployment. Record rollback image IDs/digests and preserve known-good images before pulling; the suggested rollback tags for the December deployment were not confirmed. Do not print resolved Compose configuration containing credentials.</p>
+<p>After deployment verify:
+- All three containers running, Gluetun healthy and qBittorrent WebUI responding.
+- <code>docker inspect gluetun --format '{{.Id}}'</code> matches the ID in <code>docker inspect qbittorrent --format '{{.HostConfig.NetworkMode}}'</code>.
+- Forwarded port matches qBittorrent listen port/readback, with TCP/UDP sockets on the VPN interface.
+- qBitrr workers initialized and existing library/download state remains accessible.
+- Post Deploy actually ran in the correct stack; check its result separately from Gluetun's automatic hook.</p>
+<p>December 12 controlled full-stack deployment succeeded and the automatic Gluetun hook applied the new forwarded port. The Post Deploy hook was initially saved under the wrong Komodo stack, so it did not execute in that test. The operator subsequently reported correcting the torrent-stack configuration; execution on the next routine deployment and removal of the accidentally configured hook from the Komodo stack have not been separately verified. Do not force another outage solely to test the hook.</p>
+<p>The December log exposed a qBittorrent credential; the operator deferred remediation. Do not share raw deployment logs or assume credential exposure was fully assessed. Consult services/torrent/gluetun.md and services/torrent/qbittorrent.md for recovery. Targeted service recreation remains appropriate for independent services, including Shelfmark's read-only library mount change, after validating dependencies and Compose.</p>
+<p>Updating Individual Services
+For independent Compose services, prefer a targeted, reviewed operation instead of needlessly restarting a full stack. Where the UI cannot clearly guarantee the intended scope, use Method 2 — CLI with explicit service names and dependencies.</p>
+<p>Applications requiring coordinated migrations (notably Authentik and Immich) must follow their service-specific runbooks regardless of UI availability.
+Method 2 — CLI
+CLI updates are supported on all Docker Compose hosts.</p>
+<p>They are the preferred method for:
+- observer-prod-01
+- Services requiring precise dependency control
+- Troubleshooting failed updates
+- Service-specific maintenance procedures
+- Critical infrastructure services requiring controlled image and configuration verification
+Standard Stack Update
+SSH into the host running the container.</p>
+<h1 id="navigate-to-the-stack-directory">Navigate to the stack directory<a class="headerlink" href="#navigate-to-the-stack-directory" title="Permanent link">&para;</a></h1>
+<p>cd /opt/stacks/<stack-name></p>
+<h1 id="review-the-current-deployment">Review the current deployment<a class="headerlink" href="#review-the-current-deployment" title="Permanent link">&para;</a></h1>
+<p>docker compose ps
+docker compose images</p>
+<h1 id="validate-configuration">Validate configuration<a class="headerlink" href="#validate-configuration" title="Permanent link">&para;</a></h1>
+<p>docker compose config --quiet</p>
+<h1 id="pull-the-images-referenced-by-the-stack">Pull the images referenced by the stack<a class="headerlink" href="#pull-the-images-referenced-by-the-stack" title="Permanent link">&para;</a></h1>
+<p>docker compose pull</p>
+<h1 id="recreate-services-whose-image-or-configuration-changed">Recreate services whose image or configuration changed<a class="headerlink" href="#recreate-services-whose-image-or-configuration-changed" title="Permanent link">&para;</a></h1>
+<p>docker compose up -d</p>
+<h1 id="verify-container-status">Verify container status<a class="headerlink" href="#verify-container-status" title="Permanent link">&para;</a></h1>
+<p>docker compose ps</p>
+<h1 id="inspect-recent-logs">Inspect recent logs<a class="headerlink" href="#inspect-recent-logs" title="Permanent link">&para;</a></h1>
+<p>docker compose logs --tail 50
+Use sudo docker if required by the host's permissions.</p>
+<p>This is a general procedure. Critical or migration-sensitive applications may require additional checks or a different update sequence.
+Updating One Compose Service
+When a stack contains multiple services and only one needs updating:
+cd /opt/stacks/<stack-name></p>
+<h1 id="pull-the-selected-service-image">Pull the selected service image<a class="headerlink" href="#pull-the-selected-service-image" title="Permanent link">&para;</a></h1>
+<p>docker compose pull <service-name></p>
+<h1 id="recreate-only-the-selected-service">Recreate only the selected service<a class="headerlink" href="#recreate-only-the-selected-service" title="Permanent link">&para;</a></h1>
+<p>docker compose up -d --no-deps <service-name></p>
+<h1 id="verify">Verify<a class="headerlink" href="#verify" title="Permanent link">&para;</a></h1>
+<p>docker compose ps
+docker compose logs --tail 50 <service-name>
+--no-deps prevents Docker Compose from starting or updating the service's dependencies as part of this command.</p>
+<p>Use this only when dependencies do not require coordinated updates.</p>
+<p>For example, an application version requiring a database migration may need its own documented update sequence.
+Deploying an Already-Reviewed Image
+For a critical service using a moving image tag, the new image can be downloaded and inspected before deploying it.</p>
+<p>Example:
+docker pull <image>:<tag>
+Where supported, use the application image to inspect the downloaded version without replacing the production container.</p>
+<p>After verification:
+docker compose up -d \
+  --no-deps \
+  --pull never \
+  <service-name>
+--pull never instructs Docker Compose not to download another image during that deployment operation.</p>
+<p>This is useful when a moving tag might change between image review and deployment.</p>
+<p>It does not guarantee rollback availability unless the previous image is retained separately.
+Important Compose Behavior
+- docker compose pull downloads images but does not recreate running containers.
+- docker compose up -d reconciles the stack against its Compose configuration and available images.
+- Containers with changed images or configuration may be recreated.
+- Unchanged containers are generally left running.
+- docker compose up -d --no-deps <service-name> restricts the operation to the specified service.
+- docker compose up -d --pull never avoids pulling a new image during deployment.
+- A recreated container may be running before its application is actually ready.
+Container status alone is not sufficient verification.</p>
+<p>Git synchronization and Docker deployment are separate operations.</p>
+<p>Pulling a changed Compose file does not automatically apply those changes to existing containers.
+Example — Updating the Media Stack on docker-prod-01
+Host: docker-prod-01
+IP: 192.168.30.11</p>
+<p>First identify the appropriate Compose stack and service.</p>
+<p>For the existing media stack:
+ssh gio@192.168.30.11</p>
+<p>cd /opt/stacks/media</p>
+<p>docker compose ps
+docker compose images
+For an approved full-stack update:
+docker compose config --quiet</p>
+<p>docker compose pull</p>
+<p>docker compose up -d</p>
+<p>docker compose ps</p>
+<p>docker compose logs --tail 50
+Afterward, verify the affected applications through their normal interfaces.</p>
+<p>When updating only one service, use the targeted Compose procedure if compatible with that application's dependencies.</p>
+<p>Avoid unnecessary restarts of unrelated services.
+Example — Updating Traefik on docker-prod-01
+Host: docker-prod-01
+IP: 192.168.30.11
+Stack: /opt/stacks/traefik
+Image: traefik:latest</p>
+<p>Traefik provides reverse-proxy and TLS services for multiple Homelab applications. Its updates should be deliberate because recreating the container temporarily interrupts HTTP and HTTPS routing.</p>
+<p>Verified implementation: On 2026-11-14, Traefik was upgraded from v3.6.25 to v3.7.19.</p>
+<p>The image tag was changed from traefik:v3.6 to traefik:latest.</p>
+<p>The upgrade was followed by additional HTTP header-alias and encoded-character security hardening.</p>
+<p>See services/infra/traefik.md for the complete deployed configuration and implementation record.
+Step 1 — Review the Target Release
+Identify the current running version:
+sudo docker exec traefik traefik version
+Read the target release notes and migration documentation.</p>
+<p>Because latest is a moving tag, do not assume the next available image belongs to the same major release.
+Step 2 — Verify Persistent Data and Backups
+Identify the critical configuration:
+Path    Purpose
+/opt/stacks/traefik/compose.yaml    Compose configuration
+/opt/stacks/traefik/.env    Cloudflare API token
+/opt/appdata/traefik/acme.json  TLS certificate state and private keys
+/opt/appdata/traefik/config/    Dynamic routing configuration</p>
+<p>Verify that suitable backups are available.</p>
+<p>The November 14 upgrade used a root-protected archive containing these files.</p>
+<p>Backup contents containing .env and certificate private keys must not be committed to Git or stored in an unprotected location.
+Step 3 — Establish a Routing Baseline
+Before changing Traefik, verify important application routes and TLS behavior.</p>
+<p>Example:
+for host in \
+  auth.giohosted.com \
+  photos.giohosted.com
+do
+  echo "===== $host ====="</p>
+<p>curl --noproxy '*' -sS \
+    --connect-timeout 5 \
+    --max-time 15 \
+    --resolve "$host:443:127.0.0.1" \
+    -o /dev/null \
+    -w 'HTTP=%{http_code} TLS=%{ssl_verify_result}\n' \
+    "https://$host/"
+done
+The November 14 baseline was:
+- Authentik: HTTP 302
+- Immich: HTTP 200
+- TLS verification: 0 for both
+These values are historical expected responses, not a guarantee that future application versions will return identical status codes.</p>
+<p>Also verify any other services relevant to the planned maintenance.
+Step 4 — Download and Inspect the Target Image
+cd /opt/stacks/traefik</p>
+<p>sudo docker pull traefik:latest
+Inspect the downloaded version without replacing production:
+sudo docker run --rm \
+  --network none \
+  --entrypoint traefik \
+  traefik:latest version
+On November 14, this confirmed v3.7.19 before deployment.
+Step 5 — Validate Configuration Changes
+If a version-controlled Compose change is required:
+sudo docker compose config --quiet</p>
+<p>git -C /opt/stacks diff -- traefik/compose.yaml
+For newly introduced static Traefik options, use a safe application-level validation method where practical.</p>
+<p>Compose validation alone does not establish that the target Traefik binary recognizes every command-line flag.</p>
+<p>Commit and push reviewed Compose changes before deployment when practical.</p>
+<p>Never stage .env, certificate storage, or other secrets.
+Step 6 — Deploy Traefik
+Once the image and configuration have been reviewed:
+sudo docker compose up -d \
+  --no-deps \
+  --pull never \
+  traefik
+This recreates only the Traefik Compose service.</p>
+<p>Expect a brief interruption to reverse-proxy access.
+Step 7 — Verify the Deployment
+sudo docker compose ps traefik</p>
+<p>sudo docker exec traefik traefik version</p>
+<p>sudo docker logs --tail 100 traefik
+Verify:
+- The expected version is running.
+- The container is not restarting repeatedly.
+- Docker and file providers initialize correctly.
+- ACME configuration loads without errors.
+- TLS certificates validate.
+- Previously working routes continue functioning.
+- Relevant applications work through their normal browser interfaces.
+After the November 14 upgrade and hardening:
+- Authentik continued returning HTTP 302.
+- Immich continued returning HTTP 200.
+- Both applications worked normally in a browser.
+- Encoded null characters (%00) and backslashes (%5C) returned HTTP 400.
+- The relevant security startup warnings were no longer present.
+Rollback
+If Traefik fails after upgrading:
+1. Stop further changes.
+2. Inspect container startup errors.
+3. Confirm the previous image is still available.
+4. Review the previous Compose configuration.
+5. Determine whether certificate or persistent configuration recovery is necessary.
+6. Restore a compatible known-good configuration or image.
+7. Recreate only Traefik.
+8. Repeat TLS, routing, and application verification.
+Do not blindly overwrite acme.json when recovering an unrelated configuration problem.</p>
+<p>Important: Preserving the previous image and backup provides a possible rollback path. It does not establish that a complete rollback was tested.
+Example — Updating Authentik on auth-prod-01
+Host: auth-prod-01
+IP: 192.168.30.13</p>
+<p>Do not use the generic Docker update procedure for Authentik.</p>
+<p>Authentik uses database migrations and may require intermediate version upgrades.</p>
+<p>The supported operational workflow is documented in:</p>
+<p>runbooks/authentik-update.md</p>
+<p>Before updating:
+1. Read the specialized runbook.
+2. Identify the currently deployed version.
+3. Determine the required upgrade path.
+4. Verify the database and configuration backups, including recovery readiness for persistent application data.
+5. Follow the documented upgrade sequence.
+6. Verify application health and OIDC authentication after each upgrade step.
+Do not bypass the required checks by simply pulling latest or blindly recreating the stack.</p>
+<p>Verified deployment — 2026-11-14 (historical):</p>
+<p>Authentik was upgraded through the required intermediate versions to 2026.8.5.</p>
+<p>The final deployment was verified using:
+- Docker Compose's resolved image configuration.
+- Running server and worker image references.
+- Authentik's administrative interface.
+- A functional Immich SSO sign-in test.
+The runtime version was explicitly provided through the Git-excluded .env file using AUTHENTIK_TAG.</p>
+<p>The shared Compose fallback was also updated to 2026.8.5.</p>
+<p>Verified security patch — 2026-12-12:</p>
+<p>Authentik was upgraded from 2026.8.5 to 2026.8.7 after the AI-assisted release review identified an applicable critical security advisory (https://github.com/goauthentik/authentik/security/advisories/GHSA-hp5v-fgcf-jhrh). The patch stayed within the existing 2026.8 release family rather than combining security maintenance with an upgrade to 2026.11.0.</p>
+<p>The operator confirmed PBS backup readiness and completion of a protected PostgreSQL custom-format dump and configuration backup step before deployment. No full restore test was performed, and backup archive enumeration through the read-only Proxmox integration was inconclusive.</p>
+<p>Both the Git-excluded .env runtime tag and the two Git-tracked Compose fallback tags were changed to 2026.8.7. After validating the resolved image references, the following targeted deployment was performed:
+cd /opt/stacks/authentik</p>
+<p>docker compose pull server worker
+docker compose up -d --no-deps --pull never server worker
+Only the Authentik server and worker were recreated. PostgreSQL and Redis continued running on their existing images. This targeted method is appropriate for reviewed application-only patches, not for upgrades that explicitly require dependency changes.</p>
+<p>The version-history migration completed, no Django migrations were required, and the database lock was released. Temporary readiness failures during startup resolved after Gunicorn started. Both application containers became healthy, local readiness returned HTTP 200, and the HTTPS endpoint returned HTTP 302 with TLS verification result 0. The admin dashboard confirmed 2026.8.7 and system OK; Immich SSO passed. Live Komodo inventory independently confirmed both patched image references and six running containers on the host.</p>
+<p>The Compose fallback change was pushed successfully to homelab-infra in commit 3e6a24e after safely rebasing onto two unrelated upstream commits. The .env file remained outside Git. The old application image was retained locally at verification time.</p>
+<p>Do not commit the Authentik .env file or assume changing a fallback tag automatically upgrades the running application. Always verify the running version and functional SSO separately.</p>
+<p>See services/infra/authentik.md for the complete execution record and runbooks/authentik-update.md for the reusable maintenance procedure.
+Example — Updating Immich on immich-prod-01
+Host: immich-prod-01
+IP: 192.168.30.14</p>
+<p>Immich updates require special attention to release compatibility and database migrations.</p>
+<p>Before updating:
+- Read the official release notes.
+- Confirm the current and target versions.
+- Review changes to the supported Compose configuration.
+- Verify the required database and application backups.
+- Confirm that persistent photo storage is available.
+The Compose stack is located at:</p>
+<p>/opt/stacks/immich</p>
+<p>Follow the version-appropriate Immich upgrade instructions rather than assuming a generic image pull is sufficient.</p>
+<p>Verify the application UI, database connectivity, and photo access after updating.</p>
+<p>Additional reverse-proxy consideration: Immich uses Traefik for HTTPS routing. When changing reverse-proxy timeouts, URL handling, request headers, or other shared entrypoint behavior, verify Immich functionality separately from container health.
+Method 3 — Proxmox MCP on observer-prod-01
+Host: observer-prod-01
+IP: 192.168.30.17
+Container: proxmox-mcp
+Compose: /opt/stacks/proxmox-mcp/compose.yaml
+Image: ghcr.io/mattoddie/proxmox-mcp:latest</p>
+<p>The Proxmox MCP service runs as a dedicated Docker Compose stack on the AI Observer VM.</p>
+<p>It is managed through SSH and the CLI.</p>
+<p>The observer MCP container is managed through SSH and the Docker Compose CLI, not through the retired Dockman service.
+Update Requirements
+Before updating Proxmox MCP:
+1. Review the upstream project's release notes and changes.
+2. Verify that the target version remains compatible with the current MCP transport and tool configuration.
+3. Verify that a usable recovery point exists for observer-prod-01 or establish an approved recovery procedure.
+4. Check that the existing MCP and tunnel services are healthy.
+5. Record the currently deployed image version or image ID.
+6. Preserve the existing read-only configuration and credentials.
+The current documented deployment uses the latest image tag.</p>
+<p>Because latest is mutable, record the existing image ID before pulling a replacement. A prior Compose file alone may not identify the previously deployed image.
+Step 1 — Connect to the Observer
+ssh gio@192.168.30.17
+Navigate to the MCP stack:
+cd /opt/stacks/proxmox-mcp
+Step 2 — Inspect the Existing Deployment</p>
+<h1 id="check-the-current-container">Check the current container<a class="headerlink" href="#check-the-current-container" title="Permanent link">&para;</a></h1>
+<p>sudo docker compose ps</p>
+<h1 id="show-the-currently-referenced-image">Show the currently referenced image<a class="headerlink" href="#show-the-currently-referenced-image" title="Permanent link">&para;</a></h1>
+<p>sudo docker compose images</p>
+<h1 id="record-the-current-image-id">Record the current image ID<a class="headerlink" href="#record-the-current-image-id" title="Permanent link">&para;</a></h1>
+<p>sudo docker image inspect \
+  ghcr.io/mattoddie/proxmox-mcp:latest \
+  --format '{{.Id}}'</p>
+<h1 id="validate-the-compose-configuration">Validate the Compose configuration<a class="headerlink" href="#validate-the-compose-configuration" title="Permanent link">&para;</a></h1>
+<p>sudo docker compose config --quiet
+Record the image ID in the maintenance notes before proceeding.</p>
+<p>Do not display or share the full contents of the credential-bearing .env file.
+Step 3 — Verify MCP Health
+curl -fsS http://127.0.0.1:8080/health
+Expected response:
+{"status":"ok"}
+Check the tunnel service:
+sudo systemctl status tunnel-client --no-pager
+Check tunnel readiness:
+curl -fsS http://127.0.0.1:8081/readyz
+Expected response:
+ready
+If either component is unhealthy before the update, investigate the cause first.
+Step 4 — Pull the Updated MCP Image
+After reviewing the release and confirming backup readiness:
+cd /opt/stacks/proxmox-mcp</p>
+<p>sudo docker compose pull proxmox-mcp
+This downloads the image referenced by the existing Compose configuration.</p>
+<p>It does not restart the running container.
+Step 5 — Recreate the MCP Container
+sudo docker compose up -d --no-deps proxmox-mcp
+The service name is proxmox-mcp.</p>
+<p>This updates the MCP container without deliberately restarting the separate OpenAI tunnel systemd service.</p>
+<p>There may still be a brief interruption to MCP requests while the container is recreated.
+Step 6 — Verify the Updated Container
+sudo docker compose ps</p>
+<p>sudo docker compose logs --tail 100 proxmox-mcp</p>
+<p>curl -fsS http://127.0.0.1:8080/health
+Confirm:
+- The container is running.
+- The expected image is deployed.
+- No startup or configuration errors are present.
+- The health endpoint responds successfully.
+Step 7 — Verify Tunnel Connectivity
+sudo systemctl status tunnel-client --no-pager</p>
+<p>curl -fsS http://127.0.0.1:8081/readyz
+Review tunnel logs if necessary:
+sudo journalctl -u tunnel-client -n 100 --no-pager
+The tunnel should remain active and able to reach the local MCP endpoint.
+Step 8 — Verify End-to-End MCP Functionality
+From ChatGPT, request a live Proxmox query through the Homelab Proxmox plugin.</p>
+<p>Example:
+Check the live Proxmox cluster status using the Homelab Proxmox integration.</p>
+<p>Confirm that the tool successfully returns current cluster information.</p>
+<p>This is the final functional verification after an update.</p>
+<p>If the upstream release changes tool definitions or MCP discovery behavior, the ChatGPT plugin configuration may need to be reviewed.</p>
+<p>Do not mark the update successful based solely on Docker container status or the local health endpoint.
+Step 9 — Verify Security Settings
+Confirm that the deployed configuration continues to enforce:
+- PROXMOX_ALLOW_WRITES=false
+- PROXMOX_ALLOW_DELETES=false
+- PROXMOX_ALLOW_EXEC=false
+- Proxmox API access through the dedicated audit-only identity.
+- MCP HTTP binding to 127.0.0.1:8080.
+- No new external listeners or unnecessary Docker privileges.
+Do not enable additional permissions as part of a routine update.
+Updating the OpenAI Tunnel Client
+The tunnel client is not a Docker container.</p>
+<p>It runs as a native Linux systemd service:</p>
+<p>tunnel-client.service</p>
+<p>Its binary is installed at:</p>
+<p>/opt/tunnel-client/tunnel-client</p>
+<p>Do not use Docker Compose commands to update the tunnel client.</p>
+<p>Tunnel-client upgrades require a separate procedure covering:
+- Review of the official OpenAI tunnel-client release.
+- Verification of the downloaded artifact and checksum.
+- Preservation of /etc/tunnel-client configuration and protected credentials.
+- Compatible binary installation.
+- Controlled systemd restart.
+- Readiness verification.
+- End-to-end ChatGPT MCP testing.
+The detailed procedure belongs in runbooks/ai-observer-operations.md.</p>
+<p>Do not update the MCP container and tunnel-client binary simultaneously during routine maintenance.</p>
+<p>Update and verify one component at a time to simplify troubleshooting and rollback.
+Retired Management Tool — Dockman (Historical)
+Dockman was decommissioned from docker-prod-01 in November 2026. Its container, Komodo stack registration, /opt/stacks/dockman/ Compose directory and /opt/appdata/dockman/ state were removed. Its former self-update procedure is no longer applicable and has been removed from this active runbook.</p>
+<p>The former deployment and update incident remain recorded in services/infra/dockman.md for historical reference. For current Docker management use Method 1 — Komodo (UI) or Method 2 — CLI as appropriate.
+Cleaning Up Old Images
+After updating a container, unused images may remain on disk.</p>
+<p>Inspect image usage:
+docker images
+When cleanup is appropriate:
+docker image prune -f
+This removes dangling images that are not associated with a running or stopped container.</p>
+<p>Important: Do not automatically prune images immediately after an update.</p>
+<p>Older images may be needed for troubleshooting or rollback, especially when a service uses a mutable tag such as latest.</p>
+<p>Wait until the new version has been verified and the relevant rollback and backup requirements are satisfied.</p>
+<p>Avoid broad image cleanup commands unless their effect is understood.
+Rollback Considerations
+A Docker image rollback is not always equivalent to a complete application rollback.</p>
+<p>For services without database migrations, restoring an earlier known-good image and configuration may be sufficient.</p>
+<p>For services with database or schema changes, downgrading the image may fail or corrupt application state.
+Before Updating
+Where practical:
+- Record the existing image tag and image ID.
+- Preserve the previous Compose configuration.
+- Verify application backups.
+- Review the upstream rollback guidance.
+- Keep required older images until the new deployment has been verified.
+If an Update Fails
+1. Stop further update attempts.
+2. Check container status and logs.
+3. Identify whether the failure is related to the image, configuration, network, or persistent application state.
+4. Review whether a supported rollback path exists.
+5. Restore the prior image or configuration only when compatible with the current persistent data.
+6. Verify the service after recovery.
+For Authentik, Immich, and other database-backed services, consult the appropriate service-specific documentation.</p>
+<p>For AI Observer, preserve the separation between the Proxmox MCP container and the OpenAI tunnel client while investigating.</p>
+<p>Do not assume that rolling back the MCP container will resolve a problem caused by tunnel authentication or network connectivity.
+Stack Locations by Host
+Host    IP  Stacks Path Management
+docker-prod-01  192.168.30.11   /opt/stacks Komodo and CLI
+auth-prod-01    192.168.30.13   /opt/stacks Komodo and CLI
+immich-prod-01  192.168.30.14   /opt/stacks Komodo and CLI
+observer-prod-01    192.168.30.17   /opt/stacks CLI; Komodo integration where configured</p>
+<p>Management interface availability and permissions should be confirmed before using a UI for a consequential operation.
+Observer-Specific Services
+Component   Deployment  Management
+proxmox-mcp Docker Compose  sudo docker compose
+OpenAI tunnel-client    Native systemd  sudo systemctl
+Tunnel configuration    Protected local files   SSH and CLI</p>
+<p>Dockman has been retired; manage the observer through its documented CLI and systemd procedures.
+Notes
+- Inspect the Git working tree before pulling configuration changes.
+- Use fast-forward-only Git synchronization when the branch history permits it.
+- Review incoming deletions that could affect persistent runtime data or Docker bind mounts.
+- On observer-prod-01, follow the credential-handling procedure in runbooks/git-workflow.md.
+- Komodo update polling does not replace release-note review, backup validation, or post-deployment testing.
+- A routine image pull does not require a Git commit.
+- Commit only intentional version-controlled configuration changes.
+- Do not commit .env files, certificates, credentials, or generated runtime state.
+- docker compose up -d generally recreates only services whose image or configuration changed.
+- Use --no-deps for targeted updates only when dependencies do not require coordinated changes.
+- Use --pull never when deploying an image that was deliberately downloaded and reviewed in advance.
+- Verify applications after updates, not just their container processes.
+- Authentik updates must follow runbooks/authentik-update.md.
+- Immich updates may require version-specific migration and backup procedures.
+- Traefik updates require routing, TLS, and application verification.
+- Dockman has been decommissioned; do not use legacy Dockman update procedures.
+- Proxmox MCP updates must preserve read-only permissions and localhost binding.
+- OpenAI tunnel-client updates are separate from Docker Compose.
+- Do not mark an update successful until its functional checks pass.
+- Never assume that Git alone provides complete service recovery.
+Related Documentation
+- runbooks/git-workflow.md — Version control, multi-host synchronization, and secure GitHub credentials.
+- runbooks/new-stack-checklist.md — Creating and configuring Docker stacks on docker-prod-01.
+- runbooks/authentik-update.md — Authentik sequential upgrade and migration procedure.
+- runbooks/backup-schedule.md — Backup schedules and verification requirements.
+- runbooks/ai-observer-operations.md — AI Observer maintenance, troubleshooting, and recovery.
+- services/infra/traefik.md — Reverse-proxy configuration, verified upgrade, security hardening, and rollback.
+- services/monitoring/beszel.md — Beszel hub, agents, and persistent runtime state.
+- services/infra/dockman.md — Retired Dockman deployment and decommission record (historical).
+- services/infra/ai-observer.md — Proxmox MCP and OpenAI Secure MCP Tunnel architecture.
+- services/infra/authentik.md — Identity provider configuration and verified maintenance history.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.f8cc74c7.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.60a45f97.min.js"></script>
+      
+    
+  </body>
+</html>

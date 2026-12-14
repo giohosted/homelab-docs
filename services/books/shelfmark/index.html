@@ -1,0 +1,3537 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Homelab v3.0 — Architecture, runbooks, and build documentation">
+      
+      
+        <meta name="author" content="Gio">
+      
+      
+        <link rel="canonical" href="https://giohosted.github.io/homelab-docs/services/books/shelfmark/">
+      
+      
+        <link rel="prev" href="../calibre-web-automated/">
+      
+      
+        <link rel="next" href="../../torrent/qbittorrent/">
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.50">
+    
+    
+      
+        <title>Shelfmark - homelab-docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.a40c8224.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#shelfmark" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="homelab-docs" class="md-header__button md-logo" aria-label="homelab-docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            homelab-docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Shelfmark
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/giohosted/homelab-docs" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    giohosted/homelab-docs
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="homelab-docs" class="md-nav__button md-logo" aria-label="homelab-docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    homelab-docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/giohosted/homelab-docs" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    giohosted/homelab-docs
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../roadmap.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Roadmap
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Architecture
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            Architecture
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/decisions-log/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Decisions Log
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Compute
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            Compute
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/compute/overview.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/compute/pve-prod-01/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    pve-prod-01
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/compute/pve-prod-02/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    pve-prod-02
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/compute/pi-prod-01/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    pi-prod-01
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Hardware
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            Hardware
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/hardware/inventory/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Inventory
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/hardware/rack-layout/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Rack Layout
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Network
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            Network
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/network/overview.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/network/vlan-design/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    VLAN Design
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/network/firewall-rules/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Firewall Rules
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/network/ip-addresses/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    IP Addresses
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/network/dns-rewrites/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    DNS Rewrites
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/network/unifi-setup.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    UniFi Setup
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/network/wireguard-vpn/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    WireGuard VPN
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Storage
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            Storage
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/storage/nas-prod-01/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    nas-prod-01
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/storage/synology/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    synology
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/storage/drives/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Drives
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Services
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            Services
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../services-overview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Media
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            Media
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/plex/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Plex
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/sonarr-tv/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Sonarr (TV)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/sonarr-anime/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Sonarr (Anime)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/radarr-1080p/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Radarr (1080p)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/radarr-4k/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Radarr (4K)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/prowlarr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Prowlarr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/bazarr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Bazarr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/profilarr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Profilarr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/maintainerr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Maintainerr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/seerr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Seerr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/tautulli/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Tautulli
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../media/flaresolverr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Flaresolverr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Books
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            Books
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audiobookshelf/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Audiobookshelf
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calibre-web-automated/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Calibre-Web-Automated
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Shelfmark
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Shelfmark
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      Overview
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      Deployment
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#volumes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Volumes
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Volumes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#important-audiobook-mount-correction" class="md-nav__link">
+    <span class="md-ellipsis">
+      Important Audiobook Mount Correction
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hardlink-requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      Hardlink Requirements
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#download-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      Download Settings
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Download Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#torrent-downloads-vs-direct-downloads" class="md-nav__link">
+    <span class="md-ellipsis">
+      Torrent Downloads vs. Direct Downloads
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ebook-hardlink-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      Ebook Hardlink Workflow
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ebook Hardlink Workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-the-ingest-hardlink-is-intentional" class="md-nav__link">
+    <span class="md-ellipsis">
+      Why the Ingest Hardlink Is Intentional
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verified-direct-ebook-download" class="md-nav__link">
+    <span class="md-ellipsis">
+      Verified Direct Ebook Download
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#audiobook-hardlink-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      Audiobook Hardlink Workflow
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Audiobook Hardlink Workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#november-2026-end-to-end-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      November 2026 End-to-End Verification
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seeding-policies" class="md-nav__link">
+    <span class="md-ellipsis">
+      Seeding Policies
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Seeding Policies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#overview_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Overview
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#default-public-torrent-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      Default Public Torrent Policy
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Default Public Torrent Policy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      Resolution
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#audiobook-downloaded-but-missing-from-abs" class="md-nav__link">
+    <span class="md-ellipsis">
+      Audiobook Downloaded but Missing From ABS
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ebook-downloaded-but-missing-from-cwa" class="md-nav__link">
+    <span class="md-ellipsis">
+      Ebook Downloaded but Missing From CWA
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#torrent-removed-before-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      Torrent Removed Before Import
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mam-torrent-stops-or-disappears-prematurely" class="md-nav__link">
+    <span class="md-ellipsis">
+      MAM Torrent Stops or Disappears Prematurely
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shelfmark-settings-page-loads-slowly" class="md-nav__link">
+    <span class="md-ellipsis">
+      Shelfmark Settings Page Loads Slowly
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#november-2026-operational-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      November 2026 Operational Review
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="November 2026 Operational Review">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      Verified
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configured-but-awaiting-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      Configured but Awaiting Verification
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#operational-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Operational Decisions
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Notes
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Torrent
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            Torrent
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../torrent/qbittorrent/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    qBittorrent
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../torrent/gluetun/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Gluetun
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../torrent/mam-seeding-automation.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    MAM Seeding Automation
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Infra
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            Infra
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../infra/traefik/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Traefik
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../infra/authentik/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Authentik
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../infra/adguard/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    AdGuard
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../infra/adguardhome-sync/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    AdGuard Sync
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../infra/cloudflare-tunnel.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Cloudflare Tunnel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../infra/dockman/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dockman
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../infra/homarr.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Homarr
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Monitoring
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            Monitoring
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../monitoring/beszel/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Beszel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../monitoring/uptime-kuma/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Uptime Kuma
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../monitoring/healthchecksio/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Healthchecks.io
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Photos
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_7">
+            <span class="md-nav__icon md-icon"></span>
+            Photos
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../photos/immich/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Immich
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Phases
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            Phases
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phases/phase-0-procurement/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 0 — Procurement
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phases/phase-1-network/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 1 — Network
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phases/phase-2-nas/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 2 — NAS
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phases/phase-3-proxmox/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 3 — Proxmox
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phases/phase-4-services/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 4 — Services
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phases/phase-5-hardening/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 5 — Hardening
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phases/phase-6-kubernetes/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Phase 6 — Kubernetes
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Runbooks
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            Runbooks
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../runbooks/backup-restore/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Backup & Restore
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../runbooks/drive-replacement/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Drive Replacement
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../runbooks/proxmox-update/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Proxmox Update
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../runbooks/new-service-checklist.md" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    New Service Checklist
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../kubernetes/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Kubernetes
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      Overview
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      Deployment
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#volumes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Volumes
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Volumes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#important-audiobook-mount-correction" class="md-nav__link">
+    <span class="md-ellipsis">
+      Important Audiobook Mount Correction
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hardlink-requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      Hardlink Requirements
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#download-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      Download Settings
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Download Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#torrent-downloads-vs-direct-downloads" class="md-nav__link">
+    <span class="md-ellipsis">
+      Torrent Downloads vs. Direct Downloads
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ebook-hardlink-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      Ebook Hardlink Workflow
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ebook Hardlink Workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-the-ingest-hardlink-is-intentional" class="md-nav__link">
+    <span class="md-ellipsis">
+      Why the Ingest Hardlink Is Intentional
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verified-direct-ebook-download" class="md-nav__link">
+    <span class="md-ellipsis">
+      Verified Direct Ebook Download
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#audiobook-hardlink-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      Audiobook Hardlink Workflow
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Audiobook Hardlink Workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#november-2026-end-to-end-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      November 2026 End-to-End Verification
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seeding-policies" class="md-nav__link">
+    <span class="md-ellipsis">
+      Seeding Policies
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Seeding Policies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#overview_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Overview
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#default-public-torrent-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      Default Public Torrent Policy
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Default Public Torrent Policy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      Resolution
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#audiobook-downloaded-but-missing-from-abs" class="md-nav__link">
+    <span class="md-ellipsis">
+      Audiobook Downloaded but Missing From ABS
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ebook-downloaded-but-missing-from-cwa" class="md-nav__link">
+    <span class="md-ellipsis">
+      Ebook Downloaded but Missing From CWA
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#torrent-removed-before-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      Torrent Removed Before Import
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mam-torrent-stops-or-disappears-prematurely" class="md-nav__link">
+    <span class="md-ellipsis">
+      MAM Torrent Stops or Disappears Prematurely
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shelfmark-settings-page-loads-slowly" class="md-nav__link">
+    <span class="md-ellipsis">
+      Shelfmark Settings Page Loads Slowly
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#november-2026-operational-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      November 2026 Operational Review
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="November 2026 Operational Review">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      Verified
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configured-but-awaiting-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      Configured but Awaiting Verification
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#operational-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Operational Decisions
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Notes
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="shelfmark">Shelfmark<a class="headerlink" href="#shelfmark" title="Permanent link">&para;</a></h1>
+<p><strong>Role:</strong> Ebook and audiobook discovery, downloading, and library import<br />
+<strong>Host:</strong> docker-prod-01 (192.168.30.11)<br />
+<strong>Status:</strong> Active<br />
+<strong>Compose:</strong> <code>/opt/stacks/books/compose.yaml</code><br />
+<strong>Appdata:</strong> <code>/opt/appdata/shelfmark/</code><br />
+<strong>URL:</strong> <code>https://shelf.giohosted.com</code><br />
+<strong>Last Updated:</strong> 2026-12-12</p>
+<hr />
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p>Shelfmark is the ebook and audiobook request frontend for Homelab v3.</p>
+<p>Users search for books, select available sources, and initiate downloads. Shelfmark integrates with qBittorrent for torrent downloads and handles routing completed files to the appropriate library destinations.</p>
+<p>The workflow differs by media type:</p>
+<ul>
+<li><strong>Ebooks:</strong> Shelfmark places completed ebooks into the Calibre-Web-Automated (CWA) ingest directory.</li>
+<li><strong>Audiobooks:</strong> Shelfmark places completed audiobooks into the Audiobookshelf (ABS) library.</li>
+<li><strong>Torrent management:</strong> qBittorrent performs downloading and seeding; qBitrr manages seeding policies and automatic torrent cleanup.</li>
+<li><strong>Direct downloads:</strong> Shelfmark can also retrieve ebooks directly without involving qBittorrent or qBitrr.</li>
+</ul>
+<p>Torrent-based imports use hardlinks where configured and supported.</p>
+<p><strong>Important:</strong> Shelfmark does not enforce private-tracker seeding requirements itself. Those policies are configured in qBitrr.</p>
+<p>In November 2026, the integration was tested successfully with a direct EPUB download and a public audiobook torrent. The audiobook remained playable after qBitrr removed its torrent.</p>
+<hr />
+<h2 id="deployment">Deployment<a class="headerlink" href="#deployment" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image</td>
+<td><code>ghcr.io/calibrain/shelfmark:latest</code></td>
+</tr>
+<tr>
+<td>Version</td>
+<td>1.8.0 (December 2026 audit)</td>
+</tr>
+<tr>
+<td>Compose</td>
+<td><code>/opt/stacks/books/compose.yaml</code></td>
+</tr>
+<tr>
+<td>Appdata</td>
+<td><code>/opt/appdata/shelfmark/</code></td>
+</tr>
+<tr>
+<td>URL</td>
+<td><code>https://shelf.giohosted.com</code></td>
+</tr>
+<tr>
+<td>Internal port</td>
+<td><code>8084</code></td>
+</tr>
+<tr>
+<td>PUID/PGID</td>
+<td><code>2000:2000</code></td>
+</tr>
+<tr>
+<td>Timezone</td>
+<td><code>America/Chicago</code></td>
+</tr>
+<tr>
+<td>Docker network</td>
+<td><code>proxy</code></td>
+</tr>
+</tbody>
+</table>
+<p>The image, runtime user, and network configuration are carried forward from the existing deployment documentation. The November 2026 investigation independently verified the relevant container bind mounts and download/import behavior.</p>
+<hr />
+<h2 id="volumes">Volumes<a class="headerlink" href="#volumes" title="Permanent link">&para;</a></h2>
+<p>The first five bind mounts were verified during the November 2026 investigation; the read-only Calibre library mount was added and verified on December 12, 2026 CST.</p>
+<table>
+<thead>
+<tr>
+<th>Host Path</th>
+<th>Container Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/opt/appdata/shelfmark/config</code></td>
+<td><code>/config</code></td>
+<td>Shelfmark configuration and database</td>
+</tr>
+<tr>
+<td><code>/data/downloads/books/ebooks/ingest</code></td>
+<td><code>/books</code></td>
+<td>Ebook destination monitored by CWA</td>
+</tr>
+<tr>
+<td><code>/data/media/books/audiobooks</code></td>
+<td><code>/audiobooks</code></td>
+<td>Audiobook library destination</td>
+</tr>
+<tr>
+<td><code>/data/media/books/ebooks</code></td>
+<td><code>/calibre-library</code> (read-only)</td>
+<td>Existing Calibre metadata detection</td>
+</tr>
+<tr>
+<td><code>/data/downloads/books/audiobooks/downloads</code></td>
+<td><code>/data/downloads/books/audiobooks/downloads</code></td>
+<td>Audiobook torrent download source</td>
+</tr>
+<tr>
+<td><code>/data/downloads/books/ebooks/downloads</code></td>
+<td><code>/data/downloads/books/ebooks/downloads</code></td>
+<td>Ebook torrent download source</td>
+</tr>
+</tbody>
+</table>
+<h3 id="important-audiobook-mount-correction">Important Audiobook Mount Correction<a class="headerlink" href="#important-audiobook-mount-correction" title="Permanent link">&para;</a></h3>
+<p>The original documentation incorrectly listed this container mount:</p>
+<p>```text id="s21a1"
+/data/downloads/books/audiobooks/downloads
+    → /books/audiobooks/downloads
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>The actual deployed mount is:
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>```text id="s21a2"
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>/data/downloads/books/audiobooks/downloads
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    → /data/downloads/books/audiobooks/downloads
+</code></pre></div></p>
+<p>This was confirmed from the running container on November 9, 2026.</p>
+<p>The documentation has been updated to match the live configuration. No mount change was required.</p>
+<h3 id="hardlink-requirements">Hardlink Requirements<a class="headerlink" href="#hardlink-requirements" title="Permanent link">&para;</a></h3>
+<p>Torrent download directories must be accessible to Shelfmark and compatible with the paths reported by qBittorrent.</p>
+<p>For the current deployment:</p>
+<ul>
+<li>Ebook torrent source: <code>/data/downloads/books/ebooks/downloads</code></li>
+<li>Ebook import destination: <code>/books</code></li>
+<li>Audiobook torrent source: <code>/data/downloads/books/audiobooks/downloads</code></li>
+<li>Audiobook import destination: <code>/audiobooks</code></li>
+</ul>
+<p>The source and destination must also reside on the same underlying filesystem for hardlink creation to succeed.</p>
+<p>On <code>docker-prod-01</code>, the host's <code>/data</code> directory is backed by the single Unraid NFS share:</p>
+<p>```text id="s21a3"
+192.168.30.16:/mnt/user/data
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>This single-share architecture is intentional and supports hardlinks between downloads and media.
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Do not split the host's `/data/downloads` and `/data/media` paths into independent NFS mounts without reviewing the hardlink workflow.
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>See `services/torrent/qbittorrent.md` for the storage architecture.
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>---
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>## Network &amp; Access
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>| Field | Value |
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>|-------|-------|
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>| Docker network | `proxy` (external, shared with Traefik) |
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>| Traefik router | `shelfmark` |
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>| Traefik middleware | None documented |
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>| External access | Cloudflare Tunnel |
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>| Public hostname | `shelf.giohosted.com` |
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>| Cloudflare Access | Enabled — login required before reaching the app |
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>| Application authentication | Authentik OIDC |
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>The access configuration above is retained from the existing deployment documentation; it was not the subject of the November 2026 troubleshooting session.
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>---
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>## Authentication
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>- **Method:** OIDC via Authentik
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>- **Authentik application:** `Shelfmark`
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>- **Authentik provider:** `shelfmark`
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>- **Redirect URI:** `https://shelf.giohosted.com/api/auth/oidc/callback`
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>- **Discovery URL:** `https://auth.giohosted.com/application/o/shelfmark/.well-known/openid-configuration`
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>- **Admin group:** `admins`
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>- **Auto-provision users:** Enabled
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>- **Local admin:** Retained as break-glass (`admin` user)
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>
+<a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>The Authentik provider was created during the Homelab v3 deployment rather than restored from the Homelab v2 backup.
+<a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>
+<a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>**Security:** Keep the local break-glass administrator available, protected by a strong credential, and restricted appropriately. Do not store credentials or tokens in documentation.
+<a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>
+<a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>---
+<a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>
+<a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>## Download Client Configuration
+<a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a>
+<a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a>| Field | Value |
+<a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a>|-------|-------|
+<a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a>| Torrent client | qBittorrent |
+<a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a>| qBittorrent URL | `http://gluetun:8080/` |
+<a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a>| Ebook category | `ebooks` |
+<a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a>| Audiobook category | `audiobooks` |
+<a id="__codelineno-1-50" name="__codelineno-1-50" href="#__codelineno-1-50"></a>| Separate download directories | Disabled; existing qBittorrent category paths |
+<a id="__codelineno-1-51" name="__codelineno-1-51" href="#__codelineno-1-51"></a>| Completion action | Keep |
+<a id="__codelineno-1-52" name="__codelineno-1-52" href="#__codelineno-1-52"></a>| Give up with no seeders | 0 |
+<a id="__codelineno-1-53" name="__codelineno-1-53" href="#__codelineno-1-53"></a>| Minimum seeders | 1 |
+<a id="__codelineno-1-54" name="__codelineno-1-54" href="#__codelineno-1-54"></a>| Stall timeout | 60 minutes (previously 15) |
+<a id="__codelineno-1-55" name="__codelineno-1-55" href="#__codelineno-1-55"></a>| Remove dead torrents after | 24 hours (previously 6) |
+<a id="__codelineno-1-56" name="__codelineno-1-56" href="#__codelineno-1-56"></a>| Usenet client | None |
+<a id="__codelineno-1-57" name="__codelineno-1-57" href="#__codelineno-1-57"></a>
+<a id="__codelineno-1-58" name="__codelineno-1-58" href="#__codelineno-1-58"></a>**Important:** The qBittorrent URL must use `gluetun`, not `qbittorrent`, because qBittorrent runs inside Gluetun's network namespace.
+<a id="__codelineno-1-59" name="__codelineno-1-59" href="#__codelineno-1-59"></a>
+<a id="__codelineno-1-60" name="__codelineno-1-60" href="#__codelineno-1-60"></a>The UI displayed `/downloads` in gray, apparently as placeholder text (the stored underlying value was not independently inspected); separate download directories were disabled. The effective torrent save paths are category-specific and must match the bind mounts above.
+<a id="__codelineno-1-61" name="__codelineno-1-61" href="#__codelineno-1-61"></a>
+<a id="__codelineno-1-62" name="__codelineno-1-62" href="#__codelineno-1-62"></a>### Incomplete Download Cleanup Ownership
+<a id="__codelineno-1-63" name="__codelineno-1-63" href="#__codelineno-1-63"></a>
+<a id="__codelineno-1-64" name="__codelineno-1-64" href="#__codelineno-1-64"></a>Shelfmark's active-job stall handling and abandoned-download cleanup are separate from qBitrr. The 60-minute stall timeout and 24-hour abandoned cleanup are configured, not a guaranteed minimum retention interval. Cancellation can remove partial data; abandoned cleanup is intended for Shelfmark-added inactive items without an active job owner. qBitrr book-category stalled removal was disabled separately (`StalledDelay = -1`); the ARR instance policies and completed-torrent policy were retained.
+<a id="__codelineno-1-65" name="__codelineno-1-65" href="#__codelineno-1-65"></a>
+<a id="__codelineno-1-66" name="__codelineno-1-66" href="#__codelineno-1-66"></a>December 8–9 logs recorded explicit Shelfmark cancellations and removal with files. The initiating cause (user cancellation, timeout or another trigger) was not established. December 11 logs also recorded a separate qBitrr stalled public audiobook removal. Do not attribute every missing torrent to the same service. Revised cleanup behavior and interactions with incomplete downloads remain pending natural verification.
+<a id="__codelineno-1-67" name="__codelineno-1-67" href="#__codelineno-1-67"></a>
+<a id="__codelineno-1-68" name="__codelineno-1-68" href="#__codelineno-1-68"></a>### qBitrr Integration
+<a id="__codelineno-1-69" name="__codelineno-1-69" href="#__codelineno-1-69"></a>
+<a id="__codelineno-1-70" name="__codelineno-1-70" href="#__codelineno-1-70"></a>qBitrr manages the following qBittorrent categories:
+<a id="__codelineno-1-71" name="__codelineno-1-71" href="#__codelineno-1-71"></a>
+<a id="__codelineno-1-72" name="__codelineno-1-72" href="#__codelineno-1-72"></a>```toml id="s21a4"
+<a id="__codelineno-1-73" name="__codelineno-1-73" href="#__codelineno-1-73"></a>ManagedCategories = ["audiobooks", "ebooks"]
+</code></pre></div></p>
+<p>The two categories share a default one-hour seeding policy.</p>
+<p>MyAnonamouse torrents are intended to receive additional tracker-specific protection.</p>
+<p>See <code>services/torrent/qbitrr.md</code> for the authoritative Qbitrr configuration.</p>
+<hr />
+<h2 id="download-settings">Download Settings<a class="headerlink" href="#download-settings" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Ebooks</th>
+<th>Audiobooks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Destination</td>
+<td><code>/books</code></td>
+<td><code>/audiobooks</code></td>
+</tr>
+<tr>
+<td>Host destination</td>
+<td><code>/data/downloads/books/ebooks/ingest</code></td>
+<td><code>/data/media/books/audiobooks</code></td>
+</tr>
+<tr>
+<td>File organization</td>
+<td>Rename only</td>
+<td>Rename and organize</td>
+</tr>
+<tr>
+<td>Naming template</td>
+<td><code>{Author} - {Title} ({Year})</code></td>
+<td><code>{Author}/{Title}</code></td>
+</tr>
+<tr>
+<td>Hardlink torrents</td>
+<td>Enabled</td>
+<td>Enabled</td>
+</tr>
+<tr>
+<td>qBittorrent category</td>
+<td><code>ebooks</code></td>
+<td><code>audiobooks</code></td>
+</tr>
+</tbody>
+</table>
+<p>The organization settings and naming templates were retained during the December 12 audit. Global concurrent downloads: 5; per-source limit: 0; status timeout: 3600 seconds. Word separator unset; automatic sidebar opening off; browser notification preference None.</p>
+<h3 id="torrent-downloads-vs-direct-downloads">Torrent Downloads vs. Direct Downloads<a class="headerlink" href="#torrent-downloads-vs-direct-downloads" title="Permanent link">&para;</a></h3>
+<p>Shelfmark supports more than one download workflow.</p>
+<p><strong>Torrent downloads:</strong></p>
+<ol>
+<li>Shelfmark submits a torrent to qBittorrent.</li>
+<li>qBittorrent downloads it into the corresponding category path.</li>
+<li>Shelfmark imports the completed media.</li>
+<li>qBitrr independently manages seeding and torrent cleanup.</li>
+</ol>
+<p><strong>Direct downloads:</strong></p>
+<ol>
+<li>Shelfmark downloads the file directly from the selected source.</li>
+<li>Shelfmark places the file in the configured destination.</li>
+<li>The destination application processes or indexes the file.</li>
+</ol>
+<p>Direct downloads do not create a qBittorrent torrent and therefore do not involve qBitrr's seeding policies.</p>
+<hr />
+<h2 id="ebook-hardlink-workflow">Ebook Hardlink Workflow<a class="headerlink" href="#ebook-hardlink-workflow" title="Permanent link">&para;</a></h2>
+<p>For torrent-based ebook downloads:</p>
+<ol>
+<li>A user requests an ebook through Shelfmark.</li>
+<li>Shelfmark submits the torrent to qBittorrent with category <code>ebooks</code>.</li>
+<li>qBittorrent downloads the content to <code>/data/downloads/books/ebooks/downloads</code>.</li>
+<li>Shelfmark hardlinks the completed ebook into <code>/books</code>, mapped to <code>/data/downloads/books/ebooks/ingest</code>.</li>
+<li>Calibre-Web-Automated detects the file in its ingest directory.</li>
+<li>CWA processes the file and imports it into its managed ebook library.</li>
+<li>qBitrr manages the torrent's remaining seeding period and eventual cleanup.</li>
+</ol>
+<h3 id="why-the-ingest-hardlink-is-intentional">Why the Ingest Hardlink Is Intentional<a class="headerlink" href="#why-the-ingest-hardlink-is-intentional" title="Permanent link">&para;</a></h3>
+<p>Shelfmark warns against hardlinking into an ingest folder when a downstream application might remove the file.</p>
+<p>In this architecture, the ingest directory is a staging location.</p>
+<p>CWA can remove the ingest-side directory entry after processing without necessarily removing a separately linked download-side file.</p>
+<p>However, in-place changes through either hardlink affect the same inode; archive extraction may be skipped with hardlink mode. Actual hardlink creation across separate container bind mounts was not verified for ebooks in this audit. The operator explicitly retained the existing settings because no new import failure was established. The final ebook library copy is managed by CWA and its retention should be verified independently of the original download.</p>
+<p><strong>Do not assume a completed torrent guarantees that CWA successfully imported the ebook.</strong></p>
+<h3 id="verified-direct-ebook-download">Verified Direct Ebook Download<a class="headerlink" href="#verified-direct-ebook-download" title="Permanent link">&para;</a></h3>
+<p>During the November 2026 investigation, a direct EPUB download of <em>The Night She Disappeared</em> was completed successfully through Shelfmark after its container was restarted.</p>
+<p>The resulting ebook appeared in CWA.</p>
+<p>This verified the direct-download-to-CWA workflow.</p>
+<p><strong>Outstanding:</strong> A complete torrent-based ebook import and subsequent qBitrr cleanup have not been independently tested during this audit.</p>
+<hr />
+<h2 id="audiobook-hardlink-workflow">Audiobook Hardlink Workflow<a class="headerlink" href="#audiobook-hardlink-workflow" title="Permanent link">&para;</a></h2>
+<p>For torrent-based audiobook downloads:</p>
+<ol>
+<li>A user requests an audiobook through Shelfmark.</li>
+<li>Shelfmark submits the torrent to qBittorrent with category <code>audiobooks</code>.</li>
+<li>qBittorrent downloads the content to <code>/data/downloads/books/audiobooks/downloads</code>.</li>
+<li>Shelfmark hardlinks the completed audiobook into <code>/audiobooks</code>, mapped to <code>/data/media/books/audiobooks</code>.</li>
+<li>Audiobookshelf detects the imported audiobook.</li>
+<li>The audiobook becomes available for playback.</li>
+<li>qBitrr manages seeding and removes the torrent when its applicable policy permits.</li>
+<li>The audiobook remains in the library provided the import completed successfully and the library entry is retained.</li>
+</ol>
+<h3 id="november-2026-end-to-end-verification">November 2026 End-to-End Verification<a class="headerlink" href="#november-2026-end-to-end-verification" title="Permanent link">&para;</a></h3>
+<p>The public audiobook <em>Threshing Day</em> from AudiobookBay was used to test the workflow.</p>
+<p>The following actions were confirmed:</p>
+<ul>
+<li>Shelfmark successfully submitted the audiobook torrent.</li>
+<li>qBittorrent completed the download and began seeding.</li>
+<li>Shelfmark imported the audiobook into the ABS library.</li>
+<li>Audiobookshelf successfully played the audiobook while the torrent was seeding.</li>
+<li>qBitrr automatically removed the torrent after the configured one-hour seeding period.</li>
+<li>The imported audiobook remained present and playable in ABS after torrent removal.</li>
+</ul>
+<p><strong>Result:</strong> Public audiobook downloading, importing, seeding cleanup, and library retention were verified end-to-end.</p>
+<p>This is the confirmed reference workflow for public audiobook torrents.</p>
+<p>It does not establish that the private-tracker-specific MAM rules have been tested.</p>
+<hr />
+<h2 id="seeding-policies">Seeding Policies<a class="headerlink" href="#seeding-policies" title="Permanent link">&para;</a></h2>
+<h3 id="overview_1">Overview<a class="headerlink" href="#overview_1" title="Permanent link">&para;</a></h3>
+<p>Shelfmark is not the designated completed-torrent seeding-policy manager. Source-specific seeding overrides are not used in the reviewed configuration. Its incomplete-job cleanup remains independent.</p>
+<p>qBittorrent handles torrent transfers, while qBitrr manages the configured seeding policies.</p>
+<p>The previous documentation described ebooks and audiobooks as seeding indefinitely. That is no longer the intended configuration.</p>
+<h3 id="default-public-torrent-policy">Default Public Torrent Policy<a class="headerlink" href="#default-public-torrent-policy" title="Permanent link">&para;</a></h3>
+<p>The verified qBitrr configuration is:</p>
+<p>```toml id="s21a5"
+[qBit.CategorySeeding]
+MaxUploadRatio = -1
+MaxSeedingTime = 3600
+RemoveTorrent = 2
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>This applies to the managed `ebooks` and `audiobooks` categories.
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>**Intended behavior:**
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>- Public torrents seed for approximately one hour.
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>- Automatic cleanup is time-based rather than upload-ratio-based.
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>- Successfully imported library media should remain available after torrent cleanup.
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>Public audiobook cleanup has been verified through a real download.
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>### MyAnonamouse Private-Tracker Policy
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>The tracker-specific local retention configuration is maintained in `services/torrent/qbitrr.md`. The December 12, 2026 revision supersedes the previous 14-day and individual-ratio policy. qBitrr startup and TOML validation passed; the new retention and removal behavior remains pending end-to-end verification. This is not a certification of tracker compliance. Avoid manual deletion of files with outstanding obligations.
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>### Verification Status
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>| Behavior | Status |
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>|----------|--------|
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>| Public audiobook download, import, cleanup and playback | Verified in November; another cleanup observed December 11 |
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>| Direct EPUB import into CWA | Verified in November |
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>| Prior tracker-specific protection beyond public one-hour limit | Observed before December revision |
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>| Revised tracker-specific retention and eventual cleanup | Not yet verified end-to-end |
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>| Torrent-based ebook cleanup | Not yet verified end-to-end |
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>| Revised stalled/abandoned cleanup | Configured; natural verification pending |
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>### qBittorrent Global Limits
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>qBittorrent's former native global 60-minute seeding stop rule was disabled during the November 2026 audit.
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>This is intentional.
+<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>
+<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>A global client-side stop rule could interfere with private-tracker seeding requirements even if qBitrr has a separate tracker-specific policy.
+<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>
+<a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>Do not re-enable it without reviewing the MAM implications.
+<a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>
+<a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a>---
+<a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a>
+<a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a>## Connected Services
+<a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a>
+<a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a>| Service | URL | Purpose |
+<a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a>|---------|-----|---------|
+<a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a>| qBittorrent | `http://gluetun:8080/` | Torrent downloading and seeding |
+<a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a>| qBitrr | `https://qbitrr.giohosted.com/ui` | Torrent monitoring, recovery, and seeding cleanup |
+<a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a>| Prowlarr | `http://prowlarr:9696/` | Indexer integration |
+<a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a>| Audiobookshelf | `https://audiobooks.giohosted.com` | Audiobook library and playback |
+<a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a>| Calibre-Web-Automated | `https://cwa.giohosted.com/` | Ebook ingest and library management |
+<a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a>| Authentik | `https://auth.giohosted.com` | OIDC authentication |
+<a id="__codelineno-2-48" name="__codelineno-2-48" href="#__codelineno-2-48"></a>
+<a id="__codelineno-2-49" name="__codelineno-2-49" href="#__codelineno-2-49"></a>### Integration Responsibilities
+<a id="__codelineno-2-50" name="__codelineno-2-50" href="#__codelineno-2-50"></a>
+<a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a>**Shelfmark:** Discovery, requests, downloading coordination, file routing, import, and incomplete/abandoned-job cleanup.
+<a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a>
+<a id="__codelineno-2-53" name="__codelineno-2-53" href="#__codelineno-2-53"></a>**qBittorrent:** Torrent transfers and seeding.
+<a id="__codelineno-2-54" name="__codelineno-2-54" href="#__codelineno-2-54"></a>
+<a id="__codelineno-2-55" name="__codelineno-2-55" href="#__codelineno-2-55"></a>**qBitrr:** Torrent monitoring, recovery, and seeding policies.
+<a id="__codelineno-2-56" name="__codelineno-2-56" href="#__codelineno-2-56"></a>
+<a id="__codelineno-2-57" name="__codelineno-2-57" href="#__codelineno-2-57"></a>**CWA:** Ebook ingest and library management.
+<a id="__codelineno-2-58" name="__codelineno-2-58" href="#__codelineno-2-58"></a>
+<a id="__codelineno-2-59" name="__codelineno-2-59" href="#__codelineno-2-59"></a>**Audiobookshelf:** Audiobook indexing and playback.
+<a id="__codelineno-2-60" name="__codelineno-2-60" href="#__codelineno-2-60"></a>
+<a id="__codelineno-2-61" name="__codelineno-2-61" href="#__codelineno-2-61"></a>These responsibilities should remain distinct when troubleshooting.
+<a id="__codelineno-2-62" name="__codelineno-2-62" href="#__codelineno-2-62"></a>
+<a id="__codelineno-2-63" name="__codelineno-2-63" href="#__codelineno-2-63"></a>For example, a qBitrr cleanup event does not establish that Shelfmark successfully imported a file, and an import failure does not necessarily indicate a qBittorrent or qBitrr problem.
+<a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a>
+<a id="__codelineno-2-65" name="__codelineno-2-65" href="#__codelineno-2-65"></a>---
+<a id="__codelineno-2-66" name="__codelineno-2-66" href="#__codelineno-2-66"></a>
+<a id="__codelineno-2-67" name="__codelineno-2-67" href="#__codelineno-2-67"></a>## December 12, 2026 Settings Audit (v1.8.0)
+<a id="__codelineno-2-68" name="__codelineno-2-68" href="#__codelineno-2-68"></a>
+<a id="__codelineno-2-69" name="__codelineno-2-69" href="#__codelineno-2-69"></a>### Existing Library Detection
+<a id="__codelineno-2-70" name="__codelineno-2-70" href="#__codelineno-2-70"></a>
+<a id="__codelineno-2-71" name="__codelineno-2-71" href="#__codelineno-2-71"></a>**Calibre:** Added `/data/media/books/ebooks:/calibre-library:ro` to Shelfmark's service volumes in `/opt/stacks/books/compose.yaml`. Compose validated successfully. Only Shelfmark was recreated (`docker compose up -d --no-deps --pull never --force-recreate shelfmark`). The runtime mount was verified read-only and UID/GID 2000 could read `/calibre-library/metadata.db`. In Settings → General, enabled existing-book detection and set the database path to `/calibre-library/metadata.db`; test indexed **72 books**. Backup: `/opt/appdata/shelfmark/compose.yaml.bak-20261213T011416Z` (UTC). No CWA container changes were required.
+<a id="__codelineno-2-72" name="__codelineno-2-72" href="#__codelineno-2-72"></a>
+<a id="__codelineno-2-73" name="__codelineno-2-73" href="#__codelineno-2-73"></a>**Audiobookshelf:** Enabled existing-audiobook detection using `http://audiobookshelf:80` over `proxy`, a dedicated restricted local ABS guest account `shelfmark`, and a dedicated API key named `Shelfmark Library Integration`. Library IDs left blank. Connection/indexing test returned **14 audiobooks**. The operator reported success after the integration tests; detailed match results were not separately captured. The key is sensitive and is not recorded here. See `audiobookshelf.md` for account details and recovery.
+<a id="__codelineno-2-74" name="__codelineno-2-74" href="#__codelineno-2-74"></a>
+<a id="__codelineno-2-75" name="__codelineno-2-75" href="#__codelineno-2-75"></a>General: Theme Auto; title `Book Search &amp; Download`; CWA and ABS links use their existing HTTPS hostnames. Ebook formats enabled: EPUB, MOBI, AZW3, FB2, DJVU, CBZ, CBR. Audiobook formats enabled: M4B, MP3, M4A, MP4, FLAC, OGG, WMA, AAC, WAV, OPUS, ZIP, RAR.
+<a id="__codelineno-2-76" name="__codelineno-2-76" href="#__codelineno-2-76"></a>
+<a id="__codelineno-2-77" name="__codelineno-2-77" href="#__codelineno-2-77"></a>### Search, Authentication and Notifications
+<a id="__codelineno-2-78" name="__codelineno-2-78" href="#__codelineno-2-78"></a>
+<a id="__codelineno-2-79" name="__codelineno-2-79" href="#__codelineno-2-79"></a>| Area | Reviewed state |
+<a id="__codelineno-2-80" name="__codelineno-2-80" href="#__codelineno-2-80"></a>|------|----------------|
+<a id="__codelineno-2-81" name="__codelineno-2-81" href="#__codelineno-2-81"></a>| Search mode | Universal; English; default Ebook; combined selector on, forced combined off; Hardcover for both content types; release links and series/narrator/bitrate columns on |
+<a id="__codelineno-2-82" name="__codelineno-2-82" href="#__codelineno-2-82"></a>| Authentication | Authentik OIDC; scopes `openid email profile`; group claim `groups`; `admins` admin group; authorization and auto-provision enabled; local break-glass retained; SSO worked |
+<a id="__codelineno-2-83" name="__codelineno-2-83" href="#__codelineno-2-83"></a>| Users | Local admin, Gio (OIDC admin), Nancy (OIDC regular); per-user delivery, search and notification settings enabled; requests disabled |
+<a id="__codelineno-2-84" name="__codelineno-2-84" href="#__codelineno-2-84"></a>| Notifications | Discord via Apprise; Download failed only; test succeeded; do not document webhook secret |
+<a id="__codelineno-2-85" name="__codelineno-2-85" href="#__codelineno-2-85"></a>| Hardcover Sync | Scheduled sync and automatic downloads disabled; existing inactive settings retained |
+<a id="__codelineno-2-86" name="__codelineno-2-86" href="#__codelineno-2-86"></a>| Metadata | Hardcover and Google Books enabled; Open Library enabled during audit; Hardcover automatic removal from list disabled; relevance default retained; Moly.hu, Databáze knih and DNB unused |
+<a id="__codelineno-2-87" name="__codelineno-2-87" href="#__codelineno-2-87"></a>| Network | TLS certificate validation enabled; DNS Auto; Tor disabled; proxy None; ordinary Docker network, not the VPN namespace |
+<a id="__codelineno-2-88" name="__codelineno-2-88" href="#__codelineno-2-88"></a>
+<a id="__codelineno-2-89" name="__codelineno-2-89" href="#__codelineno-2-89"></a>Unauthorized-user rejection and local fallback login were not tested in this audit. API key restriction at the provider was optional, not confirmed. App-level DNS routing was not independently audited.
+<a id="__codelineno-2-90" name="__codelineno-2-90" href="#__codelineno-2-90"></a>
+<a id="__codelineno-2-91" name="__codelineno-2-91" href="#__codelineno-2-91"></a>### Advanced
+<a id="__codelineno-2-92" name="__codelineno-2-92" href="#__codelineno-2-92"></a>
+<a id="__codelineno-2-93" name="__codelineno-2-93" href="#__codelineno-2-93"></a>| Setting | Value |
+<a id="__codelineno-2-94" name="__codelineno-2-94" href="#__codelineno-2-94"></a>|---------|-------|
+<a id="__codelineno-2-95" name="__codelineno-2-95" href="#__codelineno-2-95"></a>| Base path / custom script | Unset |
+<a id="__codelineno-2-96" name="__codelineno-2-96" href="#__codelineno-2-96"></a>| Debug / log level | Off / Info |
+<a id="__codelineno-2-97" name="__codelineno-2-97" href="#__codelineno-2-97"></a>| Queue / progress intervals | 5s / 1s |
+<a id="__codelineno-2-98" name="__codelineno-2-98" href="#__codelineno-2-98"></a>| Custom script path mode / JSON payload | Absolute / Off |
+<a id="__codelineno-2-99" name="__codelineno-2-99" href="#__codelineno-2-99"></a>| Completed path wait | 60s |
+<a id="__codelineno-2-100" name="__codelineno-2-100" href="#__codelineno-2-100"></a>| Remote path mappings | None |
+<a id="__codelineno-2-101" name="__codelineno-2-101" href="#__codelineno-2-101"></a>| Cover cache | Enabled, TTL 0, maximum 500 MB |
+<a id="__codelineno-2-102" name="__codelineno-2-102" href="#__codelineno-2-102"></a>| Metadata cache | Enabled; search results 300s, book details 600s |
+<a id="__codelineno-2-103" name="__codelineno-2-103" href="#__codelineno-2-103"></a>
+<a id="__codelineno-2-104" name="__codelineno-2-104" href="#__codelineno-2-104"></a>### Release-source Integration and Security
+<a id="__codelineno-2-105" name="__codelineno-2-105" href="#__codelineno-2-105"></a>
+<a id="__codelineno-2-106" name="__codelineno-2-106" href="#__codelineno-2-106"></a>Prowlarr enabled at `http://prowlarr:9696/`; connection test succeeded against 3.1.0.5799. Prowlarr seed preferences disabled to retain local policy ownership. Individual indexer health and optional enrichment credentials were not independently verified by that test. Direct Download and AudiobookBay were enabled at review; no source-priority or mirror changes were made. Jackett, Newznab, Soulseek, Libgen Search, Webshare.cz and IRC are intentionally disabled. Third-party domain trust and availability were not independently verified; use only authorized content.
+<a id="__codelineno-2-107" name="__codelineno-2-107" href="#__codelineno-2-107"></a>
+<a id="__codelineno-2-108" name="__codelineno-2-108" href="#__codelineno-2-108"></a>Direct Download generic retry settings: 10 retries, 5-second delay, 300-second search timeout; content-type routing disabled. Built-in browser helper configured with sandbox disabled; optional sandboxing would require reviewing the image's seccomp requirements before changing Compose. Avoid unnecessary browser-based integrations against untrusted sites. No sandbox or reverse-proxy changes implemented.
+<a id="__codelineno-2-109" name="__codelineno-2-109" href="#__codelineno-2-109"></a>
+<a id="__codelineno-2-110" name="__codelineno-2-110" href="#__codelineno-2-110"></a>### Verification Boundaries
+<a id="__codelineno-2-111" name="__codelineno-2-111" href="#__codelineno-2-111"></a>
+<a id="__codelineno-2-112" name="__codelineno-2-112" href="#__codelineno-2-112"></a>All 20 settings sections were reviewed or confirmed unused. The library integrations, notification test, SSO and Prowlarr connection were confirmed; actual revised stalled cleanup, ebook hardlink lifecycle, and eventual revised torrent retention remain unverified. The underlying cause of every historical cancellation remains unknown.
+<a id="__codelineno-2-113" name="__codelineno-2-113" href="#__codelineno-2-113"></a>
+<a id="__codelineno-2-114" name="__codelineno-2-114" href="#__codelineno-2-114"></a>## Backup &amp; Restore
+<a id="__codelineno-2-115" name="__codelineno-2-115" href="#__codelineno-2-115"></a>
+<a id="__codelineno-2-116" name="__codelineno-2-116" href="#__codelineno-2-116"></a>The original deployment documentation records:
+<a id="__codelineno-2-117" name="__codelineno-2-117" href="#__codelineno-2-117"></a>
+<a id="__codelineno-2-118" name="__codelineno-2-118" href="#__codelineno-2-118"></a>- **Appdata backup destination:** `/mnt/user/backups/` through the Phase 5 rsync workflow.
+<a id="__codelineno-2-119" name="__codelineno-2-119" href="#__codelineno-2-119"></a>- **Homelab v2 backup location:** `/mnt/user/backups/docker-v2/appdata/books-stack/shelfmark/`
+<a id="__codelineno-2-120" name="__codelineno-2-120" href="#__codelineno-2-120"></a>- **Persistent configuration:** `/opt/appdata/shelfmark/config/`
+<a id="__codelineno-2-121" name="__codelineno-2-121" href="#__codelineno-2-121"></a>
+<a id="__codelineno-2-122" name="__codelineno-2-122" href="#__codelineno-2-122"></a>These are documented backup arrangements, not independently verified backup results from the November 2026 audit.
+<a id="__codelineno-2-123" name="__codelineno-2-123" href="#__codelineno-2-123"></a>
+<a id="__codelineno-2-124" name="__codelineno-2-124" href="#__codelineno-2-124"></a>### Restore Procedure
+<a id="__codelineno-2-125" name="__codelineno-2-125" href="#__codelineno-2-125"></a>
+<a id="__codelineno-2-126" name="__codelineno-2-126" href="#__codelineno-2-126"></a>The original migration procedure was:
+<a id="__codelineno-2-127" name="__codelineno-2-127" href="#__codelineno-2-127"></a>
+<a id="__codelineno-2-128" name="__codelineno-2-128" href="#__codelineno-2-128"></a>1. Restore the Shelfmark `config/` directory into `/opt/appdata/shelfmark/`.
+<a id="__codelineno-2-129" name="__codelineno-2-129" href="#__codelineno-2-129"></a>2. Restore the expected ownership and permissions for UID/GID `2000:2000`.
+<a id="__codelineno-2-130" name="__codelineno-2-130" href="#__codelineno-2-130"></a>3. Confirm the current Docker Compose bind mounts.
+<a id="__codelineno-2-131" name="__codelineno-2-131" href="#__codelineno-2-131"></a>4. Correct any stale qBittorrent and Prowlarr URLs from the previous deployment.
+<a id="__codelineno-2-132" name="__codelineno-2-132" href="#__codelineno-2-132"></a>5. Verify the read-only `/calibre-library` mount is present; start Shelfmark.
+<a id="__codelineno-2-133" name="__codelineno-2-133" href="#__codelineno-2-133"></a>6. Verify login, search, download, and import functionality.
+<a id="__codelineno-2-134" name="__codelineno-2-134" href="#__codelineno-2-134"></a>7. Test both existing-library integrations and the Discord failure notification; ensure the ABS account/API key is still valid and protected.
+<a id="__codelineno-2-135" name="__codelineno-2-135" href="#__codelineno-2-135"></a>
+<a id="__codelineno-2-136" name="__codelineno-2-136" href="#__codelineno-2-136"></a>Do not assume that restored configuration files contain the current container paths or connection URLs.
+<a id="__codelineno-2-137" name="__codelineno-2-137" href="#__codelineno-2-137"></a>
+<a id="__codelineno-2-138" name="__codelineno-2-138" href="#__codelineno-2-138"></a>### Post-Restore Configuration Fixes
+<a id="__codelineno-2-139" name="__codelineno-2-139" href="#__codelineno-2-139"></a>
+<a id="__codelineno-2-140" name="__codelineno-2-140" href="#__codelineno-2-140"></a>During migration from Homelab v2, these files required corrections before the application could reliably contact its dependencies.
+<a id="__codelineno-2-141" name="__codelineno-2-141" href="#__codelineno-2-141"></a>
+<a id="__codelineno-2-142" name="__codelineno-2-142" href="#__codelineno-2-142"></a>| File | Field | Old Value | New Value |
+<a id="__codelineno-2-143" name="__codelineno-2-143" href="#__codelineno-2-143"></a>|------|-------|-----------|-----------|
+<a id="__codelineno-2-144" name="__codelineno-2-144" href="#__codelineno-2-144"></a>| `config/plugins/prowlarr_clients.json` | `QBITTORRENT_URL` | `http://192.168.20.10:8080/` | `http://gluetun:8080/` |
+<a id="__codelineno-2-145" name="__codelineno-2-145" href="#__codelineno-2-145"></a>| `config/plugins/prowlarr_config.json` | `PROWLARR_URL` | `http://192.168.20.10:9696/` | `http://prowlarr:9696/` |
+<a id="__codelineno-2-146" name="__codelineno-2-146" href="#__codelineno-2-146"></a>
+<a id="__codelineno-2-147" name="__codelineno-2-147" href="#__codelineno-2-147"></a>The original deployment notes report that the settings interface could time out while trying to reach the stale v2 endpoints.
+<a id="__codelineno-2-148" name="__codelineno-2-148" href="#__codelineno-2-148"></a>
+<a id="__codelineno-2-149" name="__codelineno-2-149" href="#__codelineno-2-149"></a>These corrections are historical restore requirements, not evidence of an ongoing connection problem.
+<a id="__codelineno-2-150" name="__codelineno-2-150" href="#__codelineno-2-150"></a>
+<a id="__codelineno-2-151" name="__codelineno-2-151" href="#__codelineno-2-151"></a>---
+<a id="__codelineno-2-152" name="__codelineno-2-152" href="#__codelineno-2-152"></a>
+<a id="__codelineno-2-153" name="__codelineno-2-153" href="#__codelineno-2-153"></a>## Troubleshooting
+<a id="__codelineno-2-154" name="__codelineno-2-154" href="#__codelineno-2-154"></a>
+<a id="__codelineno-2-155" name="__codelineno-2-155" href="#__codelineno-2-155"></a>### Downloads Fail or Remain Unavailable
+<a id="__codelineno-2-156" name="__codelineno-2-156" href="#__codelineno-2-156"></a>
+<a id="__codelineno-2-157" name="__codelineno-2-157" href="#__codelineno-2-157"></a>First identify the download type.
+<a id="__codelineno-2-158" name="__codelineno-2-158" href="#__codelineno-2-158"></a>
+<a id="__codelineno-2-159" name="__codelineno-2-159" href="#__codelineno-2-159"></a>**Direct ebook download:**
+<a id="__codelineno-2-160" name="__codelineno-2-160" href="#__codelineno-2-160"></a>
+<a id="__codelineno-2-161" name="__codelineno-2-161" href="#__codelineno-2-161"></a>- Check Shelfmark's download status and errors.
+<a id="__codelineno-2-162" name="__codelineno-2-162" href="#__codelineno-2-162"></a>- Verify access to the `/books` destination.
+<a id="__codelineno-2-163" name="__codelineno-2-163" href="#__codelineno-2-163"></a>- Check whether CWA received the imported file.
+<a id="__codelineno-2-164" name="__codelineno-2-164" href="#__codelineno-2-164"></a>
+<a id="__codelineno-2-165" name="__codelineno-2-165" href="#__codelineno-2-165"></a>**Torrent download:**
+<a id="__codelineno-2-166" name="__codelineno-2-166" href="#__codelineno-2-166"></a>
+<a id="__codelineno-2-167" name="__codelineno-2-167" href="#__codelineno-2-167"></a>- Check whether qBittorrent received the torrent.
+<a id="__codelineno-2-168" name="__codelineno-2-168" href="#__codelineno-2-168"></a>- Confirm the correct `ebooks` or `audiobooks` category.
+<a id="__codelineno-2-169" name="__codelineno-2-169" href="#__codelineno-2-169"></a>- Verify the download save path.
+<a id="__codelineno-2-170" name="__codelineno-2-170" href="#__codelineno-2-170"></a>- Check whether the torrent completed.
+<a id="__codelineno-2-171" name="__codelineno-2-171" href="#__codelineno-2-171"></a>- Verify that Shelfmark imported the completed file.
+<a id="__codelineno-2-172" name="__codelineno-2-172" href="#__codelineno-2-172"></a>- Check qBitrr cleanup history if the torrent is no longer present.
+<a id="__codelineno-2-173" name="__codelineno-2-173" href="#__codelineno-2-173"></a>
+<a id="__codelineno-2-174" name="__codelineno-2-174" href="#__codelineno-2-174"></a>Avoid treating every failed import as a seeding-policy problem.
+<a id="__codelineno-2-175" name="__codelineno-2-175" href="#__codelineno-2-175"></a>
+<a id="__codelineno-2-176" name="__codelineno-2-176" href="#__codelineno-2-176"></a>### Stale NFS File Handles — November 2026 Incident
+<a id="__codelineno-2-177" name="__codelineno-2-177" href="#__codelineno-2-177"></a>
+<a id="__codelineno-2-178" name="__codelineno-2-178" href="#__codelineno-2-178"></a>**Incident date:** November 9, 2026  
+<a id="__codelineno-2-179" name="__codelineno-2-179" href="#__codelineno-2-179"></a>**Affected service:** Shelfmark on `docker-prod-01`  
+<a id="__codelineno-2-180" name="__codelineno-2-180" href="#__codelineno-2-180"></a>**Status:** Resolved; recurrence not observed during the verification period
+<a id="__codelineno-2-181" name="__codelineno-2-181" href="#__codelineno-2-181"></a>
+<a id="__codelineno-2-182" name="__codelineno-2-182" href="#__codelineno-2-182"></a>#### Symptoms
+<a id="__codelineno-2-183" name="__codelineno-2-183" href="#__codelineno-2-183"></a>
+<a id="__codelineno-2-184" name="__codelineno-2-184" href="#__codelineno-2-184"></a>Shelfmark reported download/import errors for ebook and audiobook requests.
+<a id="__codelineno-2-185" name="__codelineno-2-185" href="#__codelineno-2-185"></a>
+<a id="__codelineno-2-186" name="__codelineno-2-186" href="#__codelineno-2-186"></a>The affected requests included:
+<a id="__codelineno-2-187" name="__codelineno-2-187" href="#__codelineno-2-187"></a>
+<a id="__codelineno-2-188" name="__codelineno-2-188" href="#__codelineno-2-188"></a>- *The Night She Disappeared*
+<a id="__codelineno-2-189" name="__codelineno-2-189" href="#__codelineno-2-189"></a>- *Threshing Day*
+<a id="__codelineno-2-190" name="__codelineno-2-190" href="#__codelineno-2-190"></a>
+<a id="__codelineno-2-191" name="__codelineno-2-191" href="#__codelineno-2-191"></a>Direct ebook retrieval also failed during the incident.
+<a id="__codelineno-2-192" name="__codelineno-2-192" href="#__codelineno-2-192"></a>
+<a id="__codelineno-2-193" name="__codelineno-2-193" href="#__codelineno-2-193"></a>#### Investigation
+<a id="__codelineno-2-194" name="__codelineno-2-194" href="#__codelineno-2-194"></a>
+<a id="__codelineno-2-195" name="__codelineno-2-195" href="#__codelineno-2-195"></a>Shelfmark's bind mounts were inspected with:
+<a id="__codelineno-2-196" name="__codelineno-2-196" href="#__codelineno-2-196"></a>
+<a id="__codelineno-2-197" name="__codelineno-2-197" href="#__codelineno-2-197"></a>```bash id="s21a7"
+<a id="__codelineno-2-198" name="__codelineno-2-198" href="#__codelineno-2-198"></a>docker inspect shelfmark
+</code></pre></div></p>
+<p>The expected mount mappings were present.</p>
+<p>Inside the running Shelfmark container, directory metadata checks succeeded, but attempts to list entries returned:</p>
+<p>```text id="s21a8"
+Stale file handle
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Affected container paths included:
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>```text id="s21a9"
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>/books
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>/audiobooks
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>/data/downloads/books/ebooks/downloads
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>/data/downloads/books/audiobooks/downloads
+</code></pre></div></p>
+<p>Additional observations:</p>
+<ul>
+<li>The Docker host's <code>/data</code> NFS mount was accessible.</li>
+<li>The host could list the affected directories.</li>
+<li>Other containers, including qBittorrent, CWA, and ABS, could access their corresponding directories.</li>
+<li>The problem was therefore isolated to Shelfmark's view of the mounted directories during the investigation.</li>
+</ul>
+<p><strong>Likely explanation:</strong> Shelfmark retained stale NFS directory handles, potentially following a prior mount interruption or remount.</p>
+<p>The exact triggering event was not established.</p>
+<h4 id="resolution">Resolution<a class="headerlink" href="#resolution" title="Permanent link">&para;</a></h4>
+<p>After confirming the host mount and other containers were operating normally, Shelfmark was restarted:</p>
+<p>```bash id="s21b0"
+docker restart shelfmark
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>After the restart:
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>- All four affected directories could be listed successfully from inside Shelfmark.
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>- Direct EPUB download and CWA import succeeded.
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>- A new audiobook torrent downloaded successfully.
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>- ABS imported and played the audiobook.
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>- qBitrr subsequently removed the public audiobook torrent.
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>- The imported audiobook remained playable.
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>**Conclusion:** Restarting Shelfmark resolved the observed incident without changing the NFS architecture, bind mounts, qBittorrent configuration, or seeding policies.
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>#### If the Problem Recurs
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>Follow a read-only investigation first.
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>**1. Check the Shelfmark container and logs:**
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>```bash id="s21b1"
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>docker ps --filter name=shelfmark
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>docker logs shelfmark --tail 100
+</code></pre></div></p>
+<p><strong>2. Inspect the current bind mounts:</strong></p>
+<p>```bash id="s21b2"
+docker inspect shelfmark \
+  --format '{{range .Mounts}}{{println .Source "-&gt;" .Destination}}{{end}}'
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>**3. Check the host's NFS mount:**
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>```bash id="s21b3"
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>findmnt /data
+</code></pre></div></p>
+<p><strong>4. Compare host and container directory access:</strong></p>
+<p>On the host:</p>
+<p>```bash id="s21b4"
+ls -A /data/downloads/books/audiobooks/downloads
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Inside Shelfmark:
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>```bash id="s21b5"
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>docker exec shelfmark \
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>  ls -A /data/downloads/books/audiobooks/downloads
+</code></pre></div></p>
+<p>If the host and other containers can access the path while Shelfmark alone reports <code>Stale file handle</code>, consider restarting only Shelfmark after evaluating active downloads.</p>
+<p>If multiple containers or the host show similar errors, investigate the NFS server, export, mount state, and underlying storage before restarting services.</p>
+<p><strong>Do not automatically remount <code>/data</code>, restart the entire Docker stack, or change NFS protocol versions for an isolated Shelfmark incident.</strong></p>
+<h3 id="audiobook-downloaded-but-missing-from-abs">Audiobook Downloaded but Missing From ABS<a class="headerlink" href="#audiobook-downloaded-but-missing-from-abs" title="Permanent link">&para;</a></h3>
+<p>Check:</p>
+<ol>
+<li>Whether qBittorrent completed the torrent.</li>
+<li>Whether Shelfmark imported the audiobook.</li>
+<li>Whether <code>/audiobooks</code> is accessible inside Shelfmark.</li>
+<li>Whether ABS has the corresponding library directory configured.</li>
+<li>Whether the file is present under <code>/data/media/books/audiobooks</code>.</li>
+<li>Whether ABS has scanned or indexed the imported content.</li>
+</ol>
+<p>Do not assume qBitrr removed the file merely because the torrent disappeared.</p>
+<h3 id="ebook-downloaded-but-missing-from-cwa">Ebook Downloaded but Missing From CWA<a class="headerlink" href="#ebook-downloaded-but-missing-from-cwa" title="Permanent link">&para;</a></h3>
+<p>Check whether the ebook entered the ingest directory:</p>
+<p><code>text id="s21b6"
+/data/downloads/books/ebooks/ingest</code></p>
+<p>Then inspect CWA's ingest and import activity.</p>
+<p>A successful Shelfmark download does not necessarily mean CWA successfully processed the ebook.</p>
+<h3 id="torrent-removed-before-import">Torrent Removed Before Import<a class="headerlink" href="#torrent-removed-before-import" title="Permanent link">&para;</a></h3>
+<p>If a torrent disappears before Shelfmark imports it:</p>
+<ul>
+<li>Check the torrent category and tracker.</li>
+<li>Review qBitrr's removal decision.</li>
+<li>Check whether the intended import path was accessible.</li>
+<li>Inspect Shelfmark's logs around the download completion.</li>
+<li>Verify whether the library file already exists.</li>
+</ul>
+<p>A one-hour seeding policy assumes the downstream application has had an opportunity to import completed content. Import failures must be investigated rather than assuming cleanup is harmless.</p>
+<h3 id="mam-torrent-stops-or-disappears-prematurely">MAM Torrent Stops or Disappears Prematurely<a class="headerlink" href="#mam-torrent-stops-or-disappears-prematurely" title="Permanent link">&para;</a></h3>
+<p>Verify:</p>
+<ul>
+<li>qBittorrent's global native seeding limits remain disabled.</li>
+<li>The torrent is in a category managed by qBitrr.</li>
+<li>The tracker URL matches the MAM tracker configuration.</li>
+<li><code>HitAndRunMode = "and"</code> is configured.</li>
+<li>The current local retention policy matches <code>services/torrent/qbitrr.md</code>.</li>
+<li>The actual qBitrr logs explain any cleanup decision.</li>
+</ul>
+<p><strong>The revised December retention policy has not yet been verified end-to-end.</strong></p>
+<p>Do not manually delete a private-tracker torrent without confirming its tracker obligations.</p>
+<h3 id="shelfmark-settings-page-loads-slowly">Shelfmark Settings Page Loads Slowly<a class="headerlink" href="#shelfmark-settings-page-loads-slowly" title="Permanent link">&para;</a></h3>
+<p>The original deployment documented that the settings page could load slowly.</p>
+<p>During the v2-to-v3 migration, stale dependency URLs also caused timeouts.</p>
+<p>If the settings page becomes unresponsive, distinguish between ordinary UI slowness and failed connections to qBittorrent or Prowlarr before editing configuration files.</p>
+<hr />
+<h2 id="november-2026-operational-review">November 2026 Operational Review<a class="headerlink" href="#november-2026-operational-review" title="Permanent link">&para;</a></h2>
+<h3 id="verified">Verified<a class="headerlink" href="#verified" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Shelfmark's five Docker bind mounts were inspected.</li>
+<li>The actual audiobook download mount path was confirmed.</li>
+<li>The host's shared <code>/data</code> mount was accessible during troubleshooting.</li>
+<li>Stale file handles were observed inside Shelfmark.</li>
+<li>Restarting Shelfmark restored directory access.</li>
+<li>Direct EPUB download and CWA import succeeded.</li>
+<li>Public audiobook torrent download and ABS import succeeded.</li>
+<li>Audiobook playback worked before and after torrent cleanup.</li>
+<li>qBitrr automatically removed the tested public audiobook torrent after the configured seeding period.</li>
+</ul>
+<h3 id="configured-but-awaiting-verification">Configured but Awaiting Verification<a class="headerlink" href="#configured-but-awaiting-verification" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Revised December retention and eventual cleanup (prior protection beyond the one-hour threshold observed).</li>
+<li>Complete torrent-based ebook import and subsequent cleanup.</li>
+<li>Long-term absence of recurring stale NFS file handles.</li>
+</ul>
+<h3 id="operational-decisions">Operational Decisions<a class="headerlink" href="#operational-decisions" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Preserve the shared single <code>/data</code> NFS architecture.</li>
+<li>Do not introduce additional automated restart, buffering, or import-retry mechanisms based on one resolved incident.</li>
+<li>Investigate recurring failures if they appear.</li>
+<li>Keep seeding-policy management centralized in qBitrr.</li>
+<li>Keep completed library imports separate from torrent cleanup responsibilities.</li>
+</ul>
+<hr />
+<h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Shelfmark uses Authentik OIDC and retains a local break-glass administrator.</li>
+<li>The Shelfmark qBittorrent endpoint is <code>http://gluetun:8080/</code>, not <code>http://qbittorrent:8080/</code>.</li>
+<li>The ebook destination is the CWA ingest directory, not the final managed ebook library.</li>
+<li>The audiobook destination is the ABS library directory.</li>
+<li>Ebook and audiobook torrent download paths are mounted inside Shelfmark using their matching <code>/data/downloads/books/...</code> paths.</li>
+<li>The old audiobook container path <code>/books/audiobooks/downloads</code> is incorrect for the current deployment.</li>
+<li>Public torrent seeding is no longer indefinite; qBitrr manages one-hour cleanup.</li>
+<li>Tracker-specific local retention settings were revised December 12; see <code>services/torrent/qbitrr.md</code> for the current configuration and verification boundaries.</li>
+<li>qBittorrent's global 60-minute seeding stop rule was disabled to avoid conflicts with MAM.</li>
+<li>The November 2026 stale-file-handle incident was resolved by restarting Shelfmark. Its underlying trigger remains unknown.</li>
+<li>See <code>services/torrent/qbitrr.md</code> for the authoritative seeding and tracker settings.</li>
+<li>See <code>services/torrent/qbittorrent.md</code> for VPN connectivity, torrent categories, storage layout, and hardlink requirements.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.f8cc74c7.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.60a45f97.min.js"></script>
+      
+    
+  </body>
+</html>
