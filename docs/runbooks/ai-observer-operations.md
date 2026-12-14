@@ -5,7 +5,7 @@
 **Proxmox VMID:** 107  
 **Proxmox Node:** pve-prod-01  
 **Environment:** Homelab v3  
-**Last Updated:** 2026-11-14  
+**Last Updated:** 2026-12-13  
 **Service Status:** Proxmox, Unraid, Komodo and UniFi MCP integrations live-verified (84 + 26 + 40 + 55 = 205 Read / 0 Write tools); three Komodo Docker hosts remain enrolled  
 **Backup Status:** November 14 VM 107 PBS snapshot had Verify State OK; isolated restoration to VM 900 passed OS boot and local MCP startup. Production-connected recovery remains untested; earlier Phase 4 recovery testing was deferred.
 
@@ -60,7 +60,7 @@ This document is an operational reference, **not** an architecture specification
 | UniFi MCP `2.1.0` / 55 read tools | Docker Compose, locally pinned image | `/opt/stacks/unifi-mcp/` |
 | OpenAI Secure MCP Tunnels | Four native systemd services | `sudo systemctl` |
 | ChatGPT plugins | Homelab Proxmox, Homelab Unraid, Homelab Komodo, Homelab UniFi | ChatGPT Plugins |
-| Proxmox API | Proxmox VE HTTPS | Dedicated `PVEAuditor` identity |
+| Proxmox API | Proxmox VE HTTPS | Dedicated `PVEAuditor` identity + node-scoped `ObserverSyslog` |
 | Unraid API | Unraid GraphQL HTTPS | Dedicated 14-category `READ_ANY` key |
 | Komodo API | Komodo Core `2.3.4` HTTPS | Dedicated non-admin Read + scoped Logs account |
 | UniFi API | UniFi Site Manager / Network `10.6.109` HTTPS | Dedicated one-year API key; MCP read-only only, key not independently read-only |
@@ -108,7 +108,7 @@ AI Observer is considered operational when all required components are available
 | UniFi MCP transport | `127.0.0.1:8086/mcp` accepts MCP protocol; `/` returns HTTP `404` (expected); **not** a health endpoint |
 | Tunnel systemd services | All four `active` and `enabled` per last verification/operator confirmation |
 | Tunnel readiness | Ports **8081, 8083, 8085 and 8087**, each HTTP 200 `ready` |
-| Proxmox upstream | Authenticated, pinned TLS certificate, auditor identity |
+| Proxmox upstream | Authenticated, pinned TLS certificate, auditor identity + node log-read privilege |
 | Unraid upstream | Authenticated GraphQL over verified TLS |
 | Komodo upstream | Authenticated HTTPS with non-admin Read/Logs account; Core covers all three enrolled Docker hosts |
 | UniFi upstream | `api.ui.com` Site Manager + Network connector authenticated; UDM-SE connected, Network `10.6.109` |
@@ -737,9 +737,51 @@ If the API is reachable but authentication fails:
 
 **Account:** `observer@pve`  
 **Token ID:** `observer@pve!proxmox-mcp`  
-**Role:** `PVEAuditor`
+**Roles:** `PVEAuditor` at `/` and `/nodes`; `ObserverSyslog` (`Sys.Syslog` only) at `/nodes`
 
 Do not print the token secret into logs or chat.
+
+### Journal / Syslog HTTP 403 — Missing `Sys.Syslog` (F07, Resolved December 13, 2026)
+
+**Symptom:** Other Proxmox monitoring calls work, but `proxmox_get_node_journal` returns `HTTP 403: Permission check failed (/nodes/<node>, Sys.Syslog)`. This was reproduced on all three nodes before the fix. It indicates an authorization failure, not by itself a tunnel or TLS failure.
+
+**Read-only investigation:** Run as an authorized root administrator on `pve-prod-01` (cluster ACLs are shared). These commands do not print token secrets:
+
+```bash
+pveum acl list | grep observer
+pveum role list | grep -E 'PVEAuditor|ObserverSyslog'
+pveum user token list observer@pve
+for node in pve-prod-01 pve-prod-02 pve-prod-03; do
+    echo "--- $node ---"
+    pveum user token permissions observer@pve proxmox-mcp --path "/nodes/$node"
+done
+```
+
+The original account had only `PVEAuditor` at `/` with propagation enabled and a non-privilege-separated token (`privsep=0`). The seven original audit privileges did not include `Sys.Syslog`.
+
+**Implemented remediation (historical commands, not routine health checks):** After operator approval, the following commands were executed on `pve-prod-01`. They are recorded for recovery/reference; do not rerun role creation against an existing role or blindly overwrite ACLs. Inspect current state first and obtain authorization before making changes.
+
+```bash
+pveum role add ObserverSyslog --privs "Sys.Syslog"
+pveum acl modify /nodes \
+  --users observer@pve \
+  --roles PVEAuditor,ObserverSyslog \
+  --propagate 1
+```
+
+Both roles are explicitly assigned at `/nodes` because a deeper ACL can override inherited permissions. Preserve `PVEAuditor` at `/`; do not replace it with a broad administrator role. No token rotation, MCP container recreation, tunnel restart, firewall change, or host downtime was required.
+
+**Verification performed:** The operator re-ran the ACL and effective token permission checks. The root ACL and both propagated `/nodes` assignments were present. All three node paths retained the original seven audit privileges and gained `Sys.Syslog` only. ChatGPT independently made these three read requests against each node:
+
+| Tool | Parameters (per node) | Result across nodes 01/02/03 |
+|---|---|---|
+| `proxmox_get_node_journal` | `unit=pve-guests`, `lastentries=3` | Passed; historical service/startup lines returned |
+| `proxmox_get_node_syslog` | `service=pve-cluster`, `limit=3` | Passed; cluster filesystem log lines returned |
+| `proxmox_get_node_status` | Node name | Passed; existing node monitoring retained |
+
+All nine requests succeeded. This resolves the observed journal permission failure. Full tool-by-tool regression and active write-denial tests were not performed. No write/delete/exec settings were changed.
+
+**Operational safety:** Host logs can expose sensitive information. Request only relevant units, priorities, time ranges and small result sets; redact credentials before sharing. The new privilege is node-scoped and does not provide arbitrary guest OS log access or shell execution. If log access is no longer required, review and remove only the supplemental `ObserverSyslog` grant using an approved ACL change, preserving `PVEAuditor`; then verify the expected audit permissions and log-access denial. This rollback was not exercised.
 
 ### TLS Fingerprint Errors
 
@@ -1238,7 +1280,7 @@ AI Observer uses distinct credentials for its four integrations. Handle one cred
 
 | Credential | Purpose | Verified storage / outstanding verification |
 |---|---|---|
-| Proxmox API token `observer@pve!proxmox-mcp` | Audit-only Proxmox API access | Proxmox protected `.env` + Bitwarden |
+| Proxmox API token `observer@pve!proxmox-mcp` | Read-only Proxmox audit and node log access | Proxmox protected `.env` + Bitwarden |
 | Proxmox local MCP bearer | Authenticates Proxmox MCP requests | Protected Proxmox `.env`, `/etc/tunnel-client/mcp-authorization`, secure credential record |
 | Unraid GraphQL API key | 14-category `READ_ANY` access | Protected Unraid `.env` + Bitwarden |
 | Unraid local MCP bearer | Authenticates Unraid MCP requests | Protected Unraid `.env`, `/etc/tunnel-client-unraid/mcp-authorization`; **separate Bitwarden retention unverified** |
@@ -1264,7 +1306,7 @@ AI Observer uses distinct credentials for its four integrations. Handle one cred
 
 ### Proxmox API Token Rotation
 
-Account: `observer@pve`; token ID: `observer@pve!proxmox-mcp`; role: `PVEAuditor`. Maintain audit-only permissions. Update the protected Proxmox `.env`; recreate `proxmox-mcp` only after approval and verify live read tools. Never grant administrator privileges to make a diagnostic pass.
+Account: `observer@pve`; token ID: `observer@pve!proxmox-mcp`; roles: `PVEAuditor` at `/` and `/nodes`, `ObserverSyslog` (`Sys.Syslog` only) at `/nodes`, all propagated. Maintain the verified read-only audit and node-log scope; do not add administrator privileges. Verify the replacement token’s effective permissions, including its privilege-separation setting, before revoking the original. Update the protected Proxmox `.env`; recreate `proxmox-mcp` only after approval and verify live read tools. Never grant administrator privileges to make a diagnostic pass.
 
 ### MCP Bearer Token Rotation
 
@@ -1326,9 +1368,11 @@ Verify:
     
 - API token has only the intended permissions.
     
-- Account role remains `PVEAuditor`.
-    
-- No elevated administrative permissions were introduced.
+- The propagated `PVEAuditor` ACL remains at `/`, and both `PVEAuditor` and `ObserverSyslog` remain assigned at `/nodes` with propagation enabled.
+- `ObserverSyslog` contains only `Sys.Syslog`. The documented token has `privsep=0`; verify this when reviewing or rotating the token.
+- Each node's effective token permissions consist of `Datastore.Audit`, `Mapping.Audit`, `Pool.Audit`, `SDN.Audit`, `Sys.Audit`, `Sys.Syslog`, `VM.Audit`, and `VM.GuestAgent.Audit`.
+- No elevated administrative permissions were introduced. Review the complete ACL inventory for unexpected grants; the December 13 check verified effective permissions at the three node paths.
+- Representative journal, syslog and node-status requests succeed on all three nodes. Use the F07 procedure in Section 8 for read-only verification.
     
 
 ### Unraid API and MCP Permissions
@@ -1781,7 +1825,7 @@ The October 30 task preceded the added Komodo and UniFi integrations. The Novemb
 
 | Integration | Status |
 |---|---|
-| Proxmox MCP (`0.5.1`) and Homelab Proxmox plugin | Implemented, end-to-end verified; **84 Read** tools, nine toolsets |
+| Proxmox MCP (`0.5.1`) and Homelab Proxmox plugin | Implemented, end-to-end verified; **84 Read** tools, nine toolsets; F07 journal/syslog permissions fixed and representative reads verified on all three nodes December 13 |
 | Unraid Rust MCP (`0.6.3`) and Homelab Unraid plugin | Implemented, end-to-end verified; **26 Read** tools |
 | Komodo MCP (`1.5.0`) and Homelab Komodo plugin | Implemented November 1, end-to-end verified; **40 Read** tools, eight exclusions; initial 26-container count was for `docker-prod-01` only |
 | UniFi MCP (`2.1.0`, pinned `e13d0e2`) and Homelab UniFi plugin | Implemented November 5, live verified; **55 Read / 0 Write**, UDM-SE Network `10.6.109` |

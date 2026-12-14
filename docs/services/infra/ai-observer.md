@@ -5,7 +5,7 @@
 **Proxmox Host:** pve-prod-01 (192.168.10.11)  
 **Proxmox VMID:** 107  
 **Status:** Active — Proxmox, Unraid, Komodo and UniFi integrations verified end-to-end  
-**Last Updated:** 2026-11-16
+**Last Updated:** 2026-12-13
 
 ---
 
@@ -200,35 +200,39 @@ No Docker socket is mounted into the Proxmox MCP container.
 
 ### Proxmox API Permissions
 
-A dedicated Proxmox account was created:
+A dedicated Proxmox account was created for the observer:
 
 **Account:** `observer@pve`  
 **API token:** `observer@pve!proxmox-mcp`  
-**Assigned role:** PVEAuditor  
-**ACL path:** `/`
+**Token privilege separation:** Disabled (`privsep=0`), as verified December 13, 2026 CST  
+**Assigned roles:** Built-in `PVEAuditor` and custom `ObserverSyslog` (`Sys.Syslog` only)
 
-Verified effective privileges include audit and inspection permissions such as:
+**Current cluster-wide ACL configuration (verified December 13, 2026):**
 
-- Sys.Audit
-    
-- VM.Audit
-    
-- VM.GuestAgent.Audit
-    
-- Datastore.Audit
-    
-- Pool.Audit
-    
-- Mapping.Audit
-    
-- SDN.Audit
-    
+| ACL path | Principal | Role | Propagate |
+|---|---|---|---|
+| `/` | `observer@pve` | `PVEAuditor` | Yes |
+| `/nodes` | `observer@pve` | `PVEAuditor` | Yes |
+| `/nodes` | `observer@pve` | `ObserverSyslog` | Yes |
 
-The account does not have administrative write permissions.
+Effective API token permissions were verified at `/nodes/pve-prod-01`, `/nodes/pve-prod-02`, and `/nodes/pve-prod-03`. Each returned the same eight privileges with propagation enabled:
 
-Token privilege separation is disabled because the token belongs to a dedicated read-only account. This does not grant privileges beyond the account's existing permissions.
+- `Sys.Audit`
+- `Sys.Syslog`
+- `VM.Audit`
+- `VM.GuestAgent.Audit`
+- `Datastore.Audit`
+- `Pool.Audit`
+- `Mapping.Audit`
+- `SDN.Audit`
 
-The API token is stored in Bitwarden and on the observer host in its protected environment configuration.
+The original root ACL remains unchanged. Both roles are explicitly assigned at `/nodes` to preserve existing audit privileges where deeper ACLs can override inherited grants. The additional privilege is limited to the node hierarchy (including future nodes inheriting this ACL); it does not grant guest shell access or administrative write permissions.
+
+Token privilege separation is disabled because the token belongs to a dedicated read-only account. It inherits that account's effective permissions; no token rotation or token-specific ACL was required for F07. The API token is stored in Bitwarden and on the observer host in its protected environment configuration.
+
+**F07 — Journal access remediation (December 13, 2026):** The original `PVEAuditor` assignment lacked `Sys.Syslog`. Live `proxmox_get_node_journal` requests returned HTTP 403 (`Permission check failed`, `/nodes/<node>`, `Sys.Syslog`) for all three hypervisors. The operator created the supplemental role and applied the two node-scoped ACL assignments above. Afterward, journal, syslog, and node-status requests succeeded on all three nodes. No MCP redeployment, service restart, token rotation, or firewall change was required. See the operational runbook for commands and validation.
+
+**Security boundary:** The additional read access permits host logs, which may contain credentials or other sensitive operational data. Use narrow filters and bounded results, and redact sensitive content before sharing. This change does not authorize unrestricted guest OS journals, arbitrary shell commands, or infrastructure writes. Existing MCP write/delete/exec restrictions were not changed. Effective ACLs and representative reads were verified; active write-denial tests and a fresh full tool-inventory audit were not performed as part of F07.
 
 ### TLS Verification
 
@@ -376,7 +380,7 @@ The [deployed-version tool reference](https://github.com/mattoddie/proxmox-mcp/b
 | `hardware` | Host PCI/USB/device mappings; out of current scope |
 | `raw` | General Proxmox API request escape hatch; explicitly excluded to prevent bypassing curated tool safety boundaries |
 
-Within the **nine enabled toolsets**, tools marked write/delete/exec in upstream v0.5.1 are **also not registered** because `PROXMOX_ALLOW_WRITES=false`, `PROXMOX_ALLOW_DELETES=false`, and `PROXMOX_ALLOW_EXEC=false`. Consequently, start/stop/reconfigure/clone/migrate guests, create/delete snapshots or backups, run guest commands, edit networking/storage, and other changes are unavailable. The underlying `observer@pve!proxmox-mcp` identity retains `PVEAuditor` privileges, providing an independent upstream read-only boundary.
+Within the **nine enabled toolsets**, tools marked write/delete/exec in upstream v0.5.1 are **also not registered** because `PROXMOX_ALLOW_WRITES=false`, `PROXMOX_ALLOW_DELETES=false`, and `PROXMOX_ALLOW_EXEC=false`. Consequently, start/stop/reconfigure/clone/migrate guests, create/delete snapshots or backups, run guest commands, edit networking/storage, and other changes are unavailable. The underlying `observer@pve!proxmox-mcp` identity retains `PVEAuditor` privileges plus node-scoped `ObserverSyslog` (`Sys.Syslog` only, added December 13, 2026), providing an independent upstream read-only boundary.
 
 With v0.5.1 the upstream default `all` would expose more tools than this deployment; the existing explicit toolset policy intentionally limits information disclosure, prompt/tool complexity and blast radius. **No inference of 300+ locally deployed tools is valid.** A new upstream release or change to `PROXMOX_TOOLSETS` requires an exact `tools/list` audit, not only a version check. Read operations may still disclose sensitive infrastructure metadata (for example node reports, certificates, network details, VM configurations or logs); do not paste raw outputs into untrusted services.
 
@@ -835,6 +839,18 @@ Documentation-first troubleshooting remains mandatory: consult the Markdown docu
 
 The full 84-name inventory is recorded under **Proxmox MCP** above; tool discovery does not prove all 84 operations are authorized against Proxmox.
 
+### Proxmox Journal and Syslog Verification — December 13, 2026 (CST, F07)
+
+| Node | `proxmox_get_node_journal` (`pve-guests`) | `proxmox_get_node_syslog` (`pve-cluster`) | `proxmox_get_node_status` |
+|---|---|---|---|
+| `pve-prod-01` | Passed | Passed | Passed |
+| `pve-prod-02` | Passed | Passed | Passed |
+| `pve-prod-03` | Passed | Passed | Passed |
+
+All nine live ChatGPT requests succeeded after the ACL change. Journal output included successful `pve-guests.service` startup events for November 14 on nodes 01 and 02 and December 4 on node 03. These are historical events retrieved during the December 13 test, not new guest restarts. The original journal 403 errors are resolved. Standard node-status queries also succeeded, confirming preservation of representative existing audit functionality.
+
+The effective token privileges at each node were read back by the operator. No write-denial probes or comprehensive retest of all 84 Proxmox tools were performed. The existing toolset configuration was not modified.
+
 ### Unraid MCP Verification — October 30, 2026 (CDT)
 
 | Test | Result |
@@ -1025,7 +1041,7 @@ Then perform a live read-only call to each plugin. Passing container and tunnel 
 ## Security Boundaries
 The implemented defense-in-depth model has **separate upstream identities, separate MCP surfaces, and separate outbound tunnels**:
 
-1. **Upstream least privilege:** Proxmox's `observer@pve` account uses `PVEAuditor`; Unraid uses 14 `READ_ANY` families and no write grants; Komodo uses dedicated non-admin `ai-observer-komodo` with Read and scoped Logs permissions, excluding Inspect/Terminal/Attach/Processes and creation. **UniFi differs:** its dedicated Site Manager / Network application API key is site/application-scoped by setup intention but **not proven read-only** at the API layer; protect and audit it accordingly.
+1. **Upstream least privilege:** Proxmox's `observer@pve` account uses `PVEAuditor` at `/` and `/nodes`, plus `ObserverSyslog` (`Sys.Syslog` only) at `/nodes`; Unraid uses 14 `READ_ANY` families and no write grants; Komodo uses dedicated non-admin `ai-observer-komodo` with Read and scoped Logs permissions, excluding Inspect/Terminal/Attach/Processes and creation. **UniFi differs:** its dedicated Site Manager / Network application API key is site/application-scoped by setup intention but **not proven read-only** at the API layer; protect and audit it accordingly.
 2. **MCP tools:** Proxmox exposes 84 read tools from nine enabled toolsets, with write/delete/exec switches false; Unraid exposes an exact 26-tool read allowlist; Komodo exposes 40 read tools with eight sensitive tools explicitly excluded and upstream anonymous-HTTP read scope; UniFi registers 55 read tools only when `UNIFI_READ_ONLY=true`, enforced by a fail-closed launcher. **205 Read / zero Write tools** exposed across all four ChatGPT plugins at verification.
 3. **Network:** All MCP endpoints are bound to observer loopback only, with no public MCP endpoint. The only targeted observer-to-Management firewall exception remains `192.168.30.17 → 192.168.10.11 TCP 8006` for Proxmox.
 4. **Tunnel:** Four independent outbound OpenAI tunnels, each with a restricted Tunnels Read+Use runtime API key. All run as non-root `tunnel-client` with no Docker group membership.
