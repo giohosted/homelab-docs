@@ -4,9 +4,9 @@
 **OS:** Unraid 7.3.4 (live-verified November 14, 2026)  
 **Chassis:** Rosewill RSV-L4412U (4U, 12-bay)  
 **Role:** Primary NAS, bulk media storage, ZFS-backed critical data, Plex, Proxmox Backup Server, and UPS/NUT server  
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-13
 
-**Verification status:** Network interfaces, Unraid version, array disk status, Docker container state, shares, Proxmox NFS storage access, and PBS storage connectivity were checked through read-only integrations on November 14. Historical incident investigations and implementation details are retained with their original verification dates. Direct ZFS pool-state readback, current NUT server configuration, and PBS maintenance-job execution have not been independently verified in this review.
+**Verification status:** Network interfaces, Unraid version, array disk status, Docker container state, shares, Proxmox NFS storage access, and PBS storage connectivity were checked through read-only integrations on November 14. Historical incident investigations and implementation details are retained with their original verification dates. December 13 F06 readback verified native ZFS pool health, the initial scrub, persistent scrub scheduling, dataset properties, ZnapZend startup configuration and the first manual photos snapshot. Unattended scrub and snapshot execution, retention over time, and ZnapZend startup after reboot remain unverified. NUT and PBS maintenance verification are outside this F06 update; see their respective sections for dated evidence.
 
 ---
 
@@ -318,11 +318,11 @@ The NAS uses a separate mirrored ZFS pool for critical storage.
 | Mirror disk 1 | WD Red Plus | 4 TB | WD40EFRX |
 | Mirror disk 2 | WD Red Plus | 4 TB | WD40EFPX |
 
-**Usable capacity:** Approximately 3.68 TB  
+**Pool size:** 3.62 TiB (December 13 native ZFS readback)  
 **Filesystem:** ZFS mirror  
 **Purpose:** Photos, backups, and selected system data
 
-### Current Disk Status — November 14, 2026
+### Historical Disk Status — November 14, 2026
 
 The live Unraid array API reported:
 
@@ -350,28 +350,87 @@ A direct `zpool status -v` check reported:
 
 No ZFS reconfiguration was performed during the October 31 parity incident.
 
+### Native ZFS Verification — December 13, 2026 (F06)
+
+The pool was `ONLINE`, with both mirror members (`sdd1`, `sdb1` at the time of inspection) `ONLINE` and zero read, write and checksum errors. Device names are not persistent disk identifiers. No known data errors were reported.
+
+| Metric | Observed value |
+|---|---|
+| Pool size | 3.62 TiB |
+| Allocated | 391 GiB |
+| Pool utilization | Approximately 10% |
+| Dataset available space | 3.13 TiB |
+| Initial scrub | Started 2026-12-13 15:44:25 CST; completed 16:44:44 CST |
+| Scrub duration | 1:00:19 |
+| Scrub result | Repaired 0 B; 0 errors |
+| Pool feature warning | Some supported/requested features not enabled; no feature upgrade performed |
+
+The earlier investigation found no recorded scrub in available history and no active scrub schedule. The Unraid pool page subsequently confirmed that automatic scrubbing was disabled. This is not proof that no scrub had ever run.
+
+### Automatic ZFS Scrub Schedule — Implemented December 13
+
+Configured through Unraid's native pool configuration page (Main → `zfs-mirror` → Scrub Schedule), not a custom script.
+
+- Frequency: Monthly, 15th day at 12:00 local time (`America/Chicago`).
+- Deliberately separated from the monthly array parity check on the 1st at 03:00 and the usual overnight backup windows.
+- Active schedule: `/etc/cron.d/root`.
+- Persistent schedule: `/boot/config/plugins/dynamix/scrub_zfs-mirror.cron`.
+- Persistent configuration section: `[scrub_zfs_mirror]` in `/boot/config/plugins/dynamix/dynamix.cfg`.
+
+The active and persistent cron entries were both read back:
+
+```cron
+0 12 15 * * /usr/local/emhttp/plugins/dynamix/scripts/zfs_scrub start zfs-mirror &> /dev/null
+```
+
+A manual `zpool scrub zfs-mirror` completed successfully as recorded above. The first scheduled run after configuration is expected December 15, 2026 at noon CST; its execution and result have not yet been observed. Reboot persistence is configured but not separately exercised.
+
 ### Datasets and Snapshot Policy
 
-The critical shares include:
+Dataset inventory read directly from ZFS on December 13 (rounded, point-in-time figures):
 
-- `photos`
-- `backups`
-- `system`
+| Dataset | Used | Mountpoint | Snapshot policy |
+|---|---:|---|---|
+| `zfs-mirror` | 391 GiB (including children) | `/mnt/zfs-mirror` | None configured |
+| `zfs-mirror/appdata` | 96 KiB | `/mnt/zfs-mirror/appdata` | None configured; effectively empty |
+| `zfs-mirror/backups` | 263 GiB | `/mnt/zfs-mirror/backups` | Existing plan disabled |
+| `zfs-mirror/photos` | 125 GiB | `/mnt/zfs-mirror/photos` | Enabled; local snapshots |
+| `zfs-mirror/system` | 1.59 GiB | `/mnt/zfs-mirror/system` | None configured |
 
-Historical documentation describes ZnapZend snapshots on the photos and backups datasets:
+The PBS datastore is a directory under the backups dataset, not a separate child dataset. The empty pool-side `appdata` dataset is not evidence that the live array-backed Plex appdata is empty.
 
-| Snapshot Cadence | Historical Retention |
+| Property | Verified configuration / decision |
 |---|---|
-| Daily | 7 days |
-| Weekly | 30 days |
+| `compression` | `off` locally on the parent; inherited by all four child datasets. Intentionally retained: predominantly already-compressed workloads and ample capacity. LZ4 not enabled. |
+| `recordsize` | `128K` (default) on all five datasets; unchanged |
+| `atime` | `off` locally on the parent; inherited by children |
+| `dedup` | `off` (default) on all five datasets |
+| Autotrim | On (pool UI); unchanged |
+| Pool features | Existing settings retained; no `zpool upgrade` performed |
 
-These settings were documented before the November PBS changes.
+Historical March configuration set both `photos` and `backups` to daily snapshots retained seven days, weekly snapshots retained 30 days. In December, both plans remained enabled, but `zfs list -t snapshot -r zfs-mirror` returned no snapshots and no ZnapZend daemon was running.
 
-Their current enabled state, actual snapshot inventory, and latest successful execution were not independently rechecked on November 14.
+### ZnapZend Restoration — December 13, 2026 (F06)
 
-**Important:** The PBS datastore is a directory under the backups dataset, not a separately verified child ZFS dataset.
+- Installed plugin: `unRAID6-ZnapZend`; version `0.21.2` confirmed using `znapzend --version`.
+- Installed utilities: `/usr/local/bin/znapzend` and `/usr/local/bin/znapzendzetup`.
+- The automatic startup marker was missing and no ZnapZend command was found in `/boot/config/go`. The installed `/boot/config/plugins/unRAID6-ZnapZend.plg` explicitly checks the marker before starting the daemon. This is the likely reason for inactivity, not proof of when or why snapshot execution originally ceased.
+- Disabled only the `backups` plan with `znapzendzetup disable zfs-mirror/backups`. The plan remains available for later reconsideration. This avoids retaining deleted PBS chunks and expired backup archives; PBS's own retention and integrity mechanisms remain separate. No backup files or snapshots were deleted by this change.
+- Enabled the plugin's supported startup mechanism by creating `/boot/config/plugins/unRAID6-ZnapZend/auto_boot_on` and started the daemon with `znapzend --logto=/var/log/znapzend.log --daemonize`.
+- Daemon initialized successfully at 18:48 CST, recognized only the photos plan, and remained running after manual verification.
 
-The operator elected not to create a migration-time protective ZFS snapshot during the November 3–5 PBS migration.
+| Dataset | Enabled | `src_plan` | Scope |
+|---|---|---|---|
+| `zfs-mirror/photos` | `on` | `7days=>1day,30days=>1week` | Local, non-recursive; daily points for 7 days, weekly points up to 30 days |
+| `zfs-mirror/backups` | `off` | `7days=>1day,30days=>1week` (preserved, inactive) | No scheduled ZFS snapshots |
+
+Both plans use `tsformat=%Y-%m-%d-%H%M%S`, `recursive=off`, `mbuffer=off`, pre/post snapshot hooks `off`, and no configured remote destination.
+
+The photos dry run (`znapzend --noaction --debug --runonce=zfs-mirror/photos`) completed without errors. A real `znapzend --runonce=zfs-mirror/photos` then created `zfs-mirror/photos@2026-12-13-185049` at 18:50:49 CST; `zfs list` reported `USED=0B` and `REFER=126G`. Retention processing ran and found nothing to prune. Zero initial snapshot-exclusive space is normal; snapshots retain changed/deleted blocks over time. The referenced figure is not additional backup storage.
+
+**Verification boundary:** Manual snapshot creation, loaded policy and running daemon are verified. Automatic snapshot creation at the next interval, actual daily/weekly retention and pruning over time, restart after NAS reboot, and recovery from a snapshot remain untested. No remote replication is configured. See `runbooks/backup-schedule.md` and `runbooks/backup-restore.md` for maintenance and recovery checks.
+
+The operator elected not to create a migration-time protective ZFS snapshot during the November 3–5 PBS migration; that historical decision remains separate from the December policy change.
 
 ### Storage Safety
 
@@ -1278,7 +1337,7 @@ The following plugin inventory is preserved from the existing NAS documentation.
 |---|---|---|
 | NUT | UPS monitoring and shutdown | Previously documented; live plugin query unavailable November 14 |
 | ZFS Master | ZFS pool management UI | Historical installed-plugin inventory |
-| ZnapZend | ZFS snapshot scheduling | Historical installed-plugin inventory |
+| ZnapZend | ZFS snapshot scheduling | Version 0.21.2, daemon and photos policy verified December 13; unattended scheduling and reboot startup pending |
 | Intel-GPU-TOP | GPU monitoring | Historical installed-plugin inventory |
 | Dynamix System Temp | CPU and board temperature monitoring | Historical installed-plugin inventory |
 | Unassigned Devices | External drive management | Historical installed-plugin inventory |
@@ -1286,7 +1345,7 @@ The following plugin inventory is preserved from the existing NAS documentation.
 
 The live Unraid plugin listing returned an upstream error during this documentation review.
 
-Therefore, this table is not a newly verified installed-plugin inventory.
+Therefore, this table is not a newly verified complete installed-plugin inventory. ZnapZend was separately verified through local commands and plugin code on December 13.
 
 Do not remove entries based solely on the integration's inability to retrieve the list.
 
@@ -1360,9 +1419,9 @@ Recovery assurance depends on usable independent copies of critical NAS data and
 
 ### Storage and Data Protection
 
-- Obtain a fresh native `zpool status -v` result.
-- Review ZFS scrub and snapshot task history.
-- Verify current ZnapZend schedule and retention.
+- Confirm the first unattended monthly ZFS scrub after configuration (expected December 15 at noon) and inspect its final `zpool status -v` result.
+- Confirm unattended ZnapZend photos snapshot creation, observe daily/weekly retention and pruning over time, and verify automatic daemon startup at the next planned NAS reboot.
+- Monitor snapshot space usage and pool capacity; verify a safe sample file recovery separately.
 - Continue parity, SMART, and interface-error monitoring.
 - Review independent recovery protection for the photos and backups datasets.
 - Test an appropriate NAS critical-data recovery scenario.
@@ -1452,4 +1511,4 @@ None of the above items should be marked complete without appropriate verificati
 
 **Assessment:** The NAS's documented network topology is now reconciled with current evidence. Its dedicated 10GbE storage link is implemented and operational, the active array disks report healthy status, the PBS Docker service is running, and all three Proxmox nodes can access their intended NAS-backed storage.
 
-The remaining work concerns deeper recovery testing, current ZFS maintenance verification, UPS shutdown validation, and PBS lifecycle assurance—not a known active storage or network failure.
+The remaining work concerns deeper recovery testing, UPS shutdown validation, and PBS lifecycle assurance—not a known active storage or network failure. The December 13 F06 results supersede the November 14 ZFS verification gaps: the manual scrub passed, monthly scheduling is configured, and the photos snapshot policy has been restored and manually verified. Unattended scheduling, retention, and recovery remain open as detailed above.

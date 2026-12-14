@@ -2,7 +2,7 @@
 
 **Status:** In Progress  
 **Started:** 2026-03-17  
-**Last Updated:** 2026-11-09
+**Last Updated:** 2026-12-13
 
 ---
 
@@ -751,7 +751,7 @@ A separate backup solution is required for full-appdata recovery.
 - Ensure backups are consistent by safely handling the Plex container and databases.
 - Restart Plex reliably after the backup, including on failure.
 - Configure scheduling, retention, logging, and monitoring.
-- Coordinate with existing ZFS snapshots and the planned Synology ABB backup workflow.
+- Coordinate with the planned Synology ABB backup workflow; as of December 13 (F06) the separate backups dataset ZnapZend policy is disabled by design.
 - Document and test restoration before marking the solution complete.
 
 **Exact schedule, destination layout, archive format, retention, and script implementation:** TBD during Wave 8.
@@ -780,6 +780,20 @@ Live investigation did not support that statement.
 **Decision:** Defer implementation until Wave 8 and use a custom script.
 
 No new backup automation was deployed during this investigation.
+
+### ZFS Maintenance and Snapshot Protection — F06 (December 13, 2026)
+
+- ✅ Verified native pool status: both mirror members online, no known data errors; 391 GiB allocated.
+- ✅ Configured monthly native Unraid scrub on the 15th at 12:00 local time and verified active and persistent cron entries.
+- ✅ Initial manual scrub completed with 0 B repaired, 0 errors, duration 1:00:19.
+- ✅ Identified inactive ZnapZend daemon and missing persistent startup marker; restored startup configuration, started daemon, and confirmed photos-only plan loaded.
+- ✅ Disabled the backups snapshot policy (configuration retained) to avoid retaining deleted PBS/Plex archive blocks; no backup data deleted.
+- ✅ Dry run and real manual photos snapshot succeeded (`zfs-mirror/photos@2026-12-13-185049`).
+- ✅ Operator declined optional LZ4 optimization; existing dataset properties and pool feature flags retained.
+- ⬜ Observe first scheduled scrub (expected December 15), automatic photos snapshots, actual retention/pruning, and daemon startup following planned reboot.
+- ⬜ Verify safe sample snapshot recovery and independent protection against total NAS loss.
+
+F06 implementation and immediate verification are complete; unattended operational verification remains open. Authoritative detail: `architecture/storage/nas-prod-01.md`, `runbooks/backup-schedule.md`, `runbooks/backup-restore.md` and `services/photos/immich.md`.
 
 ### Wave 8 Completion Criteria
 

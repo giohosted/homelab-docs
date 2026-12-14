@@ -3,7 +3,7 @@
 **Version:** 8.0  
 **Owner:** Gio  
 **Status:** Operational — hardening in progress; AI-powered audit and observer enhancements planned  
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-13  
 **Scope:** Current architecture, remaining operational work, AI Observer evolution, and future learning initiatives
 
 ---
@@ -103,7 +103,7 @@ The AI Observer has a targeted exception from `192.168.30.17` to `192.168.10.11:
 ### 2.4 NAS, Data, and Backups
 
 - **Parity array:** Two 12 TB parity drives and three XFS data drives; November 14 disk inventory reports all five `DISK_OK` with zero reported device errors. The October 31 breakout-cable/parity reconstruction incident is resolved; exact electrical root cause remains probable rather than proven.
-- **ZFS mirror:** Two 4 TB WD Red Plus drives for critical `photos`, `backups`, and `system` shares; both member devices report `DISK_OK`. A fresh native `zpool status`, scrub history, and recent snapshot execution remain verification items.
+- **ZFS mirror:** Two 4 TB WD Red Plus drives for critical `photos`, `backups`, and `system` shares. December 13 F06 verified both mirror members `ONLINE`, zero errors, and a clean initial manual scrub. Native monthly scrubs (15th at noon) are configured. ZnapZend photos-only local snapshot protection restored and first manual snapshot verified; backups policy disabled. Automatic job execution, retention and independent recovery remain verification items. See `architecture/storage/nas-prod-01.md`.
 - **Media:** Single `data` NFS export for media and downloads, presented as one `/data` mount to preserve hardlinks.
 - **Network:** NAS management `192.168.10.10`; 10GbE Services data `192.168.30.16`; implemented point-to-point DAC `10.0.0.2/30` to `pve-prod-01` (`10.0.0.1/30`).
 - **PBS:** `proxmox-backup-server` Docker container on Unraid, intended Services endpoint `192.168.30.16:8007`, direct-ZFS datastore `/mnt/zfs-mirror/backups/pbs`; former PBS VM 103 destroyed.
@@ -132,7 +132,7 @@ This roadmap does not maintain a duplicate complete container inventory or crede
 |---|---|---|
 | Original Phase 0 — Procurement / physical build | **Historical build completed**, subsequently expanded | Maintain accurate hardware and rack records |
 | Original Phase 1 — Networking foundation | **Operational; security verification incomplete** | Validate intended inter-network restrictions and VLAN terminology |
-| Original Phase 2 — NAS / storage | **Operational**, later revised | Verify current ZFS jobs and recovery readiness |
+| Original Phase 2 — NAS / storage | **Operational**, later revised; F06 manual integrity and snapshot checks passed December 13 | Verify unattended ZFS jobs, retention and recovery readiness |
 | Original Phase 3 — Proxmox foundation | **Operational; superseded two-node plan** | Maintain three-node cluster; review node 01 upgrade readiness |
 | Original Phase 4 — Service migration | **Completed in existing phase record**, with later guest moves | Maintain functioning services and independent backups |
 | Phase 5 — Hardening and operational readiness | **In progress** | Complete Waves 7–8 and close restore/UPS/security gaps |
@@ -190,7 +190,7 @@ The original Phase 5 record identifies Waves 1–6 as implemented, including:
 | AI Observer recovery | Configuration tracked in part in Git; secrets/tunnel runtime files protected separately | Fresh backup covers all four integrations; credential recovery plan; safe restart/reconnect verification |
 | Plex full-appdata backup | Not verified implemented; built-in DB backup is not full protection | Consistent full-appdata archive, schedule, monitoring, and test restore |
 | Synology ABB versioning | Original Phase 5 Wave 8 item remains open | Verified off-NAS versioned copies, retention, and sample restore |
-| ZFS maintenance | Mirror member status healthy; job success not fully rechecked | Current `zpool` health, scrub results, snapshots and retention reviewed |
+| ZFS maintenance (F06) | Monthly scrub configured; initial manual scrub passed; ZnapZend photos-only policy restored and manual snapshot verified December 13 | First scheduled scrub, unattended snapshots, retention/pruning, daemon startup after reboot, and sample recovery verified |
 | Power-loss behavior | NUT clients responding; complete sequencing untested | Reviewed UPS maintenance test, physical outlet mapping, guest-before-host/NAS-last behavior |
 
 An actual restore and recovery test is the exit criterion—not simply a green backup task.

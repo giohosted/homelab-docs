@@ -6,7 +6,7 @@
 **Compose:** `/opt/stacks/immich/compose.yaml`  
 **Appdata:** `/opt/appdata/immich/`  
 **URL:** `https://photos.giohosted.com`  
-**Last Updated:** 2026-11-13
+**Last Updated:** 2026-12-13
 
 ---
 
@@ -325,7 +325,15 @@ After a fresh DB restore, run these jobs in order to fully re-index the library:
 
 Immich automatically backs up its database nightly to `/data/photos/backups/` (= `/mnt/user/photos/backups/` on NAS). These are retained for 7 days by default.
 
-These backups are on the NAS ZFS mirror pool — protected by ZFS redundancy and ZnapZend snapshots.
+These backups are on the NAS ZFS mirror pool, within `zfs-mirror/photos` (not the separate `zfs-mirror/backups` dataset). The photos dataset contains the library and Immich-generated database dump files; the live Postgres database is on VM 105's local virtual disk.
+
+### NAS Photos Snapshot Protection — December 13, 2026 (F06)
+
+The previous ZnapZend plans existed but the daemon was inactive and there were no snapshots. Automatic startup was configured and the daemon started successfully. The photos plan is enabled (`7days=>1day,30days=>1week`, local/non-recursive), retaining daily points for seven days and weekly points up to 30 days. The separate backups dataset policy was deliberately disabled to avoid retaining expired PBS/Plex backup blocks.
+
+The first real photos snapshot, `zfs-mirror/photos@2026-12-13-185049`, was verified at 18:50 CST (`REFER=126G`, `USED=0B` initially). The initial pool scrub also passed with zero errors; native monthly scrubbing is scheduled for the 15th at noon. Automatic snapshot execution, actual retention/pruning, daemon startup after reboot, and staged sample recovery have not yet been verified.
+
+Snapshots can preserve older photo-library files and database dumps on the same pool. They are not an independent backup, do not capture the live Postgres database, and cannot protect against loss of the entire NAS. Recovery across photos and database metadata must be coordinated rather than blindly rolling back the dataset. See `architecture/storage/nas-prod-01.md`, `runbooks/backup-schedule.md` and `runbooks/backup-restore.md`.
 
 **To restore from an Immich auto-backup:**
 

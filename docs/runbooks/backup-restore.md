@@ -1,7 +1,7 @@
 # Backup & Restore Runbook
 
-**Last Updated:** 2026-12-12  
-**Status:** Docker-based PBS active. Scheduled backups verified across all three Proxmox nodes. Authentik VM 104 backed up successfully after migration. The November 14 **isolated full-VM restore of AI Observer VM 107 to test VM 900 passed** for VM boot and local services. Other guest restores, production-network recovery, PBS maintenance execution, and overall disaster recovery readiness remain unverified.
+**Last Updated:** 2026-12-13  
+**Status:** Docker-based PBS active. Scheduled backups verified across all three Proxmox nodes. Authentik VM 104 backed up successfully after migration. The November 14 **isolated full-VM restore of AI Observer VM 107 to test VM 900 passed** for VM boot and local services. Other guest restores, production-network recovery, PBS maintenance execution, and overall disaster recovery readiness remain unverified. December 13 F06: ZFS scrub passed and a local photos snapshot was created manually; automatic retention and actual snapshot-based recovery remain unverified.
 
 Procedures for restoring Homelab v3 infrastructure following host failure, data loss, corruption, or application-level problems.
 
@@ -16,6 +16,7 @@ Homelab v3 uses several complementary backup mechanisms:
 - Proxmox Backup Server (PBS) for VM and LXC backups.
 - rsync for Docker Compose stacks and persistent application data.
 - Plex built-in database backups.
+- Local ZFS photos snapshots (ZnapZend); a point-in-time recovery mechanism within the NAS pool, not an independent backup.
 - Planned dedicated Plex full-appdata backups.
 - Planned Synology Active Backup for Business (ABB) for versioned backup storage.
 
@@ -44,6 +45,7 @@ Before performing any restoration:
 | Stacks & appdata | rsync | Docker Compose files, `.env` files, and persistent appdata on participating Docker hosts | nas-prod-01 `/mnt/user/backups/stacks` and `/mnt/user/backups/appdata` | Documented operational; latest runs not reverified |
 | Plex built-in DB backup | Plex Scheduled Tasks | Plex library and blobs databases only | nas-prod-01 `/mnt/user/appdata/plex` | Last verified 2026-10-26 |
 | Plex full-appdata backup | Custom script planned | Complete Plex persistent appdata | NAS backups share — destination TBD | Pending |
+| Local photos snapshots | ZnapZend 0.21.2 | NAS photos dataset, including Immich DB dump files stored there | `zfs-mirror/photos` | First manual snapshot verified December 13; automatic execution, retention and sample restore not yet verified |
 | Versioned backup | Synology ABB planned | NAS backups share with historical recovery points | Synology NAS | Pending |
 
 ### Current Proxmox Architecture
@@ -85,7 +87,7 @@ The November 14 live backup-job inspection confirmed that all seven registered g
 
 **External data considerations:**
 
-- Immich VM 105 mounts photos from Unraid. The NAS photo library is not included merely because the VM's virtual disks are backed up.
+- Immich VM 105 mounts photos from Unraid. The NAS photo library is not included merely because the VM's virtual disks are backed up. Local photos snapshots were restored December 13, but separate off-pool protection remains necessary; live Postgres data is on VM 105's local disk, not included in the photos snapshot.
 - Docker workloads using NAS-mounted media or application data may have external dependencies requiring separate recovery.
 - PBS running as a Docker container on Unraid is not itself protected by the Proxmox guest backup job.
 - A Proxmox guest backup does not independently protect the underlying NAS, its ZFS pool, or the PBS datastore against complete NAS loss.
@@ -885,7 +887,46 @@ See `services/media/plex.md` and `runbooks/backup-schedule.md`.
 
 ---
 
+## Recover — Local ZFS Photos Snapshot (F06)
+
+**Scope:** `nas-prod-01`, `zfs-mirror/photos` (mounted at `/mnt/zfs-mirror/photos`). The local ZnapZend policy is daily for seven days and weekly up to 30 days. The first manual snapshot `zfs-mirror/photos@2026-12-13-185049` was verified December 13, 2026. Snapshot-based file recovery has not yet been tested. The backups dataset policy is disabled; do not assume equivalent snapshot protection for PBS or Plex archives.
+
+### Identify the recovery point (read-only)
+
+```bash
+zpool status -v zfs-mirror
+zfs list -t snapshot -r -o name,creation,used,refer -s creation zfs-mirror/photos
+```
+
+Confirm the pool is accessible, the requested snapshot exists, and its timestamp predates the loss or modification. For a sample file, inspect the snapshot's read-only directory under `/mnt/zfs-mirror/photos/.zfs/snapshot/<snapshot-name>/` if available; do not change snapshot visibility or dataset properties merely to browse. The snapshot name is the portion after `@`. Use the actual existing snapshot name rather than assuming the December 13 snapshot will still be retained.
+
+### Recovery safety and validation
+
+1. Identify the affected files and whether Immich's database metadata also requires recovery.
+2. Inspect the source snapshot and choose an approved separate staging destination outside the live photos tree. Check destination free space and permissions before copying.
+3. Copy only the selected files to staging and validate their readability, contents, ownership and permissions. This is a proposed sample-recovery exercise, not a previously verified restore.
+4. Before returning data to the live library, coordinate any required Immich maintenance, database restoration or import/rescan with `services/photos/immich.md`. A ZFS snapshot is a filesystem point in time; it does not guarantee application-consistent recovery across the live Postgres database and the NFS library.
+5. Do not use `zfs rollback`, recursive snapshot destruction, or overwrite production files without a separately approved recovery plan. Rollback can discard newer changes and recovery points.
+
+Local snapshots may recover deleted or altered files while the source pool remains available. They do not protect against complete NAS or pool loss. Immich database dumps and independently stored recovery copies remain distinct recovery requirements.
+
+---
+
 ## Verify Backup Health
+
+### Check NAS ZFS integrity and snapshots
+
+On `nas-prod-01`:
+
+```bash
+zpool status -v zfs-mirror
+znapzendzetup list
+ps -ef | grep -i '[z]napzend'
+zfs list -t snapshot -r -o name,creation,used,refer -s creation zfs-mirror/photos
+tail -30 /var/log/znapzend.log
+```
+
+Confirm recent successful scrub completion (monthly 15th at noon), zero unrepaired errors, the running daemon, enabled photos plan and disabled backups plan, and actual snapshot age/retention. The first manual scrub completed December 13 at 16:44:44 CST with zero errors. The first manual photos snapshot was created later that evening; unattended execution and retention are still pending. A healthy scrub is not proof that a restore will succeed.
 
 ### Check rsync Logs
 
@@ -1254,6 +1295,8 @@ A documented recovery procedure is not automatically a tested recovery procedure
 | PBS Docker container | Config/datastore not protected by PVE guest jobs; original VM 103 destroyed | Plan PBS Docker configuration and datastore recovery |
 | AI Observer VM 107 | November 14 snapshot Verify State OK; isolated restore to VM 900 booted successfully and local MCP containers started | Test production-network recovery only under an approved, conflict-safe plan; validate secure credential recovery and tunnel connectivity separately |
 | Immich VM 105 | November 14 scheduled backup on replacement node 02 succeeded | Validate VM recovery plus separate database and NAS photo-library protection |
+| NAS ZFS photos snapshots | First manual snapshot verified December 13; photos plan enabled, backups plan disabled | Verify unattended creation, pruning, daemon startup after reboot and staged sample recovery; establish independent/off-pool protection |
+| NAS ZFS scrubs | Initial manual scrub passed December 13; monthly cron configured | Confirm first scheduled completion and continue reviewing scrub results |
 | Docker-host rsync recovery | Documented; latest executions not reverified | Check current jobs and test appropriate file restoration |
 | Plex built-in DB backups | Files last verified 2026-10-26 | Establish and test database restore procedure |
 | Plex full-appdata backup | Pending | Implement Phase 5 Wave 8 |

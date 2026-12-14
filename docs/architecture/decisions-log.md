@@ -1,6 +1,6 @@
 # Architecture Decisions Log
 
-**Last Updated:** 2026-12-12
+**Last Updated:** 2026-12-13
 
 ---
 
@@ -256,6 +256,18 @@
 **Decision:** Unraid as the NAS OS. The original decision was made at 7.2.3; the hardware inventory subsequently records 7.2.4. This is a software-version history note, not a newly verified Unraid release check.
 
 **Why:** Hybrid ZFS + parity array model fits the data risk tolerance. ZFS is used for critical data such as photos and backups; parity-array storage is used for recoverable bulk media where mixed drive sizes and expandability matter. Parity protects against drive failures but is not itself a backup. TrueNAS ran as a VM in v2; v3 gives the NAS a dedicated physical host.
+
+---
+
+### ZFS Mirror — Native Scrubs and Photos-Only Snapshots (December 13, 2026)
+
+**Decision (implemented, F06):** Enable native Unraid monthly scrubs of `zfs-mirror` on the 15th at 12:00 local time. Restore ZnapZend 0.21.2 automatic startup and retain the existing daily-seven-day/weekly-thirty-day local snapshot plan for `zfs-mirror/photos`. Disable but preserve the `zfs-mirror/backups` plan. Keep compression off, default 128K records, atime off, dedup off, Autotrim on and existing pool feature flags unchanged.
+
+**Why:** Scrubs identify latent integrity errors and can repair damaged blocks using the mirror's good copy; native scheduling avoids custom maintenance scripts. Photos are irreplaceable and benefit from local point-in-time recovery. PBS and Plex archives already have their own retention; snapshots of the shared backups dataset would hold deleted blocks and complicate reclamation. Compression offers limited incremental benefit for predominantly compressed images/videos, PBS chunks and Plex archives with ample free capacity; the operator chose not to enable LZ4. Snapshots are not independent off-pool protection.
+
+**Evidence:** Missing automatic scrub schedule confirmed; native persistent and active cron entries verified. Initial manual scrub completed December 13 at 16:44:44 CST, repaired 0 B with 0 errors. ZnapZend daemon was inactive with both historical plans enabled and no snapshots; plugin startup marker missing. Installed plugin code verified the marker mechanism; marker created, photos-only plan loaded and daemon started. Dry run passed; real snapshot `zfs-mirror/photos@2026-12-13-185049` verified and daemon remained running. No backup archives were deleted and no pool upgrade was performed.
+
+**Remaining:** Verify first scheduled scrub (expected December 15), unattended photos snapshots, daily/weekly retention over time, automatic startup following reboot, and safe sample recovery. Independent NAS-loss protection remains a separate requirement. Configuration and verification commands are maintained in `architecture/storage/nas-prod-01.md` and backup runbooks.
 
 ---
 

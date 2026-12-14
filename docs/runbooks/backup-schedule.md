@@ -1,7 +1,7 @@
 # Backup Schedule
 
-**Last Updated:** 2026-12-12  
-**Status:** Docker PBS active. November 14 scheduled backups completed on all three nodes; VM 104 manual backup passed after migration. The November 14 AI Observer VM 107 snapshot had PBS Verify State **OK** and passed an **isolated full-VM restore and local service startup test**. Other guest restores, full network cutover, and PBS maintenance-job execution remain unverified.
+**Last Updated:** 2026-12-13  
+**Status:** Docker PBS active. November 14 scheduled backups completed on all three nodes; VM 104 manual backup passed after migration. The November 14 AI Observer VM 107 snapshot had PBS Verify State **OK** and passed an **isolated full-VM restore and local service startup test**. Other guest restores, full network cutover, and PBS maintenance-job execution remain unverified. F06 (December 13): native monthly ZFS scrub configured and initial manual scrub passed; photos-only ZnapZend policy restored and first manual snapshot verified. Unattended scrub/snapshot execution and retention remain pending.
 
 Reference document for backup jobs across Homelab v3. Lists what is configured, when jobs run, where backups are stored, and how their success is verified.
 
@@ -21,6 +21,8 @@ Reference document for backup jobs across Homelab v3. Lists what is configured, 
 | 04:00 Saturday | PBS — Garbage Collection | nas-backups datastore | — | nas-prod-01 (PBS Docker) | Configured on new PBS; successful scheduled execution not yet verified |
 | 05:00 Saturday | PBS — Verify | nas-backups datastore | — | nas-prod-01 (PBS Docker) | Configured on new PBS; successful scheduled execution not yet verified |
 | TBD — Wave 8 | Dedicated Plex full-appdata backup | `/mnt/user/appdata/plex` | NAS `backups` share — final path TBD | nas-prod-01 | Not implemented |
+| Daily (ZnapZend-managed interval) | Local ZFS snapshots | `zfs-mirror/photos` | Same dataset/pool (local snapshots, not a separate copy) | nas-prod-01 | Enabled; manual snapshot verified December 13; automatic runs and actual retention not yet observed |
+| Monthly, 15th at 12:00 | Native ZFS scrub (integrity maintenance, not a backup) | `zfs-mirror` | — | nas-prod-01 | Active and persistent cron verified; initial manual scrub passed December 13; first scheduled completion pending |
 | TBD — Wave 8 | Synology ABB | nas-prod-01 `backups` share | Synology NAS | Synology | Not implemented |
 
 **AI Observer:** `observer-prod-01` (VM 107) remains included in the cluster backup job on `pve-prod-01`. Its November 14 scheduled backup succeeded with the primary and EFI disks; the selected snapshot showed PBS Verify State **OK** and was restored to isolated VM 900 on `pve-prod-02`. Ubuntu boot, console login, and local MCP container startup succeeded. External connectivity and separate observer rsync backup remain unverified.
@@ -42,6 +44,7 @@ Jobs are sequenced intentionally:
 5. **05:00 Saturday — PBS Verify** is scheduled after GC.
 6. **Dedicated Plex backup (Wave 8)** — schedule TBD; must account for Plex maintenance, any service interruption, and other NAS backup jobs.
 7. **Synology ABB (Wave 8)** — intended to run after source backups complete so it captures consistent recovery data.
+8. **ZFS scrub** — 15th of each month at noon, outside the usual overnight backup window and separated from the first-of-month array parity check. ZnapZend manages its own daily photos snapshot interval; exact unattended execution time has not been verified.
 
 Scheduling alone does not guarantee that jobs finish before the next job begins.
 
@@ -692,9 +695,31 @@ Existing Docker-host rsync jobs do not cover Plex running directly on nas-prod-0
 - Retention and historical recovery points.
 - Logging, error handling, and notification.
 - Backup integrity and restore testing.
-- Coordination with ZFS snapshots and planned Synology ABB.
+- Coordination with the planned Synology ABB workflow. The `backups` dataset ZnapZend policy was intentionally disabled December 13; Plex and PBS archive retention remain independent of local photos snapshots.
 
 See `services/media/plex.md` and `phases/phase-5-hardening.md`.
+
+---
+
+## NAS ZFS Maintenance and Local Photos Snapshots (F06 — December 13, 2026)
+
+| Job | Configuration | Verified evidence | Outstanding |
+|---|---|---|---|
+| ZFS scrub | `0 12 15 * *` (local time), native Unraid Dynamix scheduler | Active `/etc/cron.d/root` and persistent `/boot/config/plugins/dynamix/scrub_zfs-mirror.cron` agree; manual scrub completed 16:44:44 CST, 1:00:19, repaired 0 B, 0 errors | First scheduled run expected December 15; confirm completion and subsequent monthly results |
+| Photos snapshots | ZnapZend 0.21.2, `7days=>1day,30days=>1week`, local/non-recursive | Daemon started, startup marker persisted, dry run and real one-time run passed; `zfs-mirror/photos@2026-12-13-185049` exists | Observe unattended execution, retention/pruning, startup after next reboot, sample recovery |
+| Backups snapshots | Existing ZnapZend plan disabled December 13 | `znapzendzetup list` confirmed `enabled=off` | Reconsider only if a deliberate PBS/backup recovery requirement justifies extra retention |
+
+On `nas-prod-01`, inspect with:
+
+```bash
+zpool status -v zfs-mirror
+znapzendzetup list
+ps -ef | grep -i '[z]napzend'
+zfs list -t snapshot -r -o name,creation,used,refer -s creation zfs-mirror/photos
+tail -30 /var/log/znapzend.log
+```
+
+A scrub verifies allocated blocks against ZFS checksums and repairs them when a good redundant copy exists; it does not create a recovery point. Photos snapshots provide local point-in-time recovery for the NFS library and Immich database-dump files stored within it, not for the live Postgres database on VM 105's local disk. Snapshots do not constitute an independent off-pool backup. Keep monitoring snapshot-exclusive space (`zfs get usedbysnapshots zfs-mirror/photos`) and maintain a separate recovery plan for complete NAS loss. See `architecture/storage/nas-prod-01.md` for the authoritative configuration and `runbooks/backup-restore.md` for recovery safety.
 
 ---
 
@@ -838,7 +863,7 @@ The isolated VM restore and local startup checks passed on November 14. Complete
 - **Open:** Verify actual prune, GC, and scheduled verify executions on the Docker PBS deployment.
 - **Completed for AI Observer VM 107:** Isolated full-VM restore, OS boot, and local MCP startup on November 14. **Open:** Equivalent safe restore tests for other important guests, including Authentik, and network-connected recovery when explicitly approved.
 - **Open:** Verify Docker Host-network port 8007 access policy and PBS start-after-ZFS-mount ordering. Review update strategy for the unofficial image.
-- **Open:** Define the desired protection/recovery approach for the PBS container's persisted config and ZFS datastore; the operator intentionally declined a migration-time snapshot and accepts rebuilding a datastore if necessary.
+- **Open:** Define the desired independent protection/recovery approach for the PBS container's persisted config and ZFS datastore; the operator intentionally declined a migration-time snapshot and accepts rebuilding a datastore if necessary. The backups dataset ZnapZend plan is disabled by decision on December 13 to avoid holding deleted PBS chunks and expired archives.
 - **Housekeeping:** Remove the obsolete VM 103 exclusion only after confirming guest coverage and reviewing the backup-job configuration.
 
 ---
@@ -850,6 +875,13 @@ The isolated VM restore and local startup checks passed on November 14. Complete
 - Verify secure recovery of Git-excluded configuration and tunnel credentials.
 - Decide whether a separate encrypted observer configuration backup is necessary.
 - Document the completed process in `runbooks/ai-observer-operations.md`.
+
+### NAS ZFS Maintenance (F06)
+
+- **Completed:** Native pool health readback, monthly scrub scheduling and initial manual scrub with zero errors.
+- **Completed:** ZnapZend automatic startup configured; photos-only policy loaded, first real snapshot verified.
+- **Open:** Verify scheduled scrub completion, automatic snapshot generation, daily/weekly retention, reboot startup and safe sample recovery.
+- **Open:** Independent/off-pool recovery protection for irreplaceable photos and backup data.
 
 ### Existing Planned Work
 

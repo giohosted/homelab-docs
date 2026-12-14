@@ -26,7 +26,7 @@
   - backups → zfs-mirror
 - Enabled NFS on all shares, exported public (access controlled at firewall layer)
 - Set UID/GID 2000:2000 ownership and 775 permissions on all shares
-- Configured ZFS snapshot schedules via ZnapZend: daily kept 7 days, weekly kept 30 days on zfs-mirror/photos and zfs-mirror/backups
+- Configured ZFS snapshot schedules via ZnapZend: daily kept 7 days, weekly kept 30 days on zfs-mirror/photos and zfs-mirror/backups (original March configuration; see December 13 follow-up below)
 - Enabled Docker, configured Plex container on eth1 (192.168.30.2), iGPU /dev/dri passthrough confirmed, Intel Raptor Lake-S UHD Graphics (QuickSync) active in Plex transcoder settings
 - Configured Discord webhook notifications
 - Installed plugins: ZFS Master, ZnapZend, NUT, Intel-GPU-TOP, Dynamix System Temp, Unassigned Devices, Fix Common Problems
@@ -44,3 +44,9 @@
 - PUID/PGID set to 2000:2000 on Plex container, consistent with all service containers
 - NUT mode set to Netserver (not Standalone) — Proxmox nodes will connect as NUT clients in Phase 3. Netserver required for multi-host shutdown coordination.
 - Shutdown timer set to 6 minutes on battery — provides blip protection and enough time for Proxmox nodes to gracefully shut down VMs before NAS powers off.
+
+---
+
+## Subsequent Storage Maintenance — December 13, 2026 (F06)
+
+This is a historical phase record, not the current configuration inventory. The December audit found that both historical snapshot plans remained configured but ZnapZend was not running and no snapshots existed. The plugin's persistent startup marker was created, the daemon started and the first manual photos snapshot verified. Only the photos policy remains enabled; the backups plan was intentionally disabled. Monthly native ZFS scrubbing (15th at noon) was enabled and the first manual scrub completed with zero errors. Unattended scrub and snapshot execution, retention and reboot startup remain to be verified. For current configuration and detailed evidence, see `architecture/storage/nas-prod-01.md` and the backup runbooks.
