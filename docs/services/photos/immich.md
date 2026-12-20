@@ -2,11 +2,11 @@
 
 **Role:** Photo and video library — backup, organization, ML-powered search and face detection  
 **Host:** immich-prod-01 (192.168.30.14)  
-**Version:** v3.3.5 (last confirmed from `immich_server` startup logs on 2026-11-01; version not re-read after node migration)  
+**Version:** v3.4.3 (verified 2026-12-20)  
 **Compose:** `/opt/stacks/immich/compose.yaml`  
 **Appdata:** `/opt/appdata/immich/`  
 **URL:** `https://photos.giohosted.com`  
-**Last Updated:** 2026-12-13
+**Last Updated:** 2026-12-20
 
 ---
 
@@ -56,7 +56,7 @@ ssh gio@192.168.30.14
 
 - homelab-infra repo cloned at `/opt/stacks`
 - Credentials cached via `git config --global credential.helper store`
-- Always run `git pull` before making changes — see `runbooks/git-workflow.md`
+- Inspect the working tree and incoming changes, then synchronize with a fast-forward-only merge before making changes — see `runbooks/git-workflow.md`
 
 ---
 
@@ -64,8 +64,8 @@ ssh gio@192.168.30.14
 
 |Container|Image|Role|
 |---|---|---|
-|immich_server|ghcr.io/immich-app/immich-server:release|Main application server + API|
-|immich_machine_learning|ghcr.io/immich-app/immich-machine-learning:release|Face detection, CLIP indexing, smart search|
+|immich_server|ghcr.io/immich-app/immich-server:v3.4.3|Main application server + API|
+|immich_machine_learning|ghcr.io/immich-app/immich-machine-learning:v3.4.3|Face detection, CLIP indexing, smart search|
 |immich_postgres|ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0|Database|
 |immich_redis|docker.io/valkey/valkey:9|Cache / job queue|
 
@@ -75,18 +75,18 @@ ssh gio@192.168.30.14
 
 `immich-prod-01` is enrolled as an additional Docker server in Komodo Core on `docker-prod-01` (`https://komodo.giohosted.com`). The existing **Homelab Komodo MCP** integration on `observer-prod-01` sees the server, containers, registered stack and logs with **read-only permissions**; authorized Komodo administrators retain terminal/container-terminal operations through the Komodo UI. No additional MCP service or OpenAI tunnel was installed.
 
-| Item | Verified configuration |
+|Item|Verified configuration|
 |---|---|
-| Registered server | `immich-prod-01` (`192.168.30.14`), state `Ok` |
-| Periphery version / image | `2.3.4`; `ghcr.io/moghtech/komodo-periphery:2` |
-| Periphery Compose | `/opt/stacks/komodo-periphery/compose.yaml` (independent of Immich Compose) |
-| Periphery persistent identity keys | `/opt/appdata/komodo/periphery/keys/` (`core.pub`, `periphery.pub`, `periphery.key`), root-owned/private |
-| Connection to Core | Outbound `wss://komodo.giohosted.com`, with verified TLS |
-| Periphery identity | `PERIPHERY_CONNECT_AS=immich-prod-01` |
-| Inbound Periphery server / published TCP 8120 | Disabled (`PERIPHERY_SERVER_ENABLED=false`); no host port published |
-| Compose access | `/opt/stacks` mounted; root directory `/opt` |
-| Terminal behavior | Host and container terminals enabled for authorized Komodo administrators |
-| Registered application stack | `immich` — **Files on Server**, run directory `/opt/stacks/immich`, file `compose.yaml`, project name `immich` |
+|Registered server|`immich-prod-01` (`192.168.30.14`), state `Ok`|
+|Periphery version / image|`2.3.4`; `ghcr.io/moghtech/komodo-periphery:2`|
+|Periphery Compose|`/opt/stacks/komodo-periphery/compose.yaml` (independent of Immich Compose)|
+|Periphery persistent identity keys|`/opt/appdata/komodo/periphery/keys/` (`core.pub`, `periphery.pub`, `periphery.key`), root-owned/private|
+|Connection to Core|Outbound `wss://komodo.giohosted.com`, with verified TLS|
+|Periphery identity|`PERIPHERY_CONNECT_AS=immich-prod-01`|
+|Inbound Periphery server / published TCP 8120|Disabled (`PERIPHERY_SERVER_ENABLED=false`); no host port published|
+|Compose access|`/opt/stacks` mounted; root directory `/opt`|
+|Terminal behavior|Host and container terminals enabled for authorized Komodo administrators|
+|Registered application stack|`immich` — **Files on Server**, run directory `/opt/stacks/immich`, file `compose.yaml`, project name `immich`|
 
 The `immich` stack was registered against its **existing** Compose project labels; no Komodo Deploy action was used to import or recreate the application containers. The new Periphery container has privileged local Docker socket access. This does **not** grant terminal/exec/write privileges to the restricted read-only ChatGPT integration.
 
@@ -161,7 +161,7 @@ Immich manages its own folder structure inside `/data/photos` (= `/mnt/user/phot
 └── upload/           ← User uploaded photos and videos (organized by user UUID)
 ```
 
-> **Important:** Immich DB auto-backups are stored at `/data/photos/backups/` — these are the authoritative backup source for the Immich database. They are on the NAS ZFS mirror pool and are retained automatically by Immich (last 7 days by default).
+> **Important:** Immich DB auto-backups are stored at `/data/photos/backups/` — these are the authoritative backup source for the Immich database. They are on the NAS ZFS mirror pool and are retained automatically by Immich. The configured retention has not been independently verified.
 
 ---
 
@@ -172,10 +172,28 @@ Immich manages its own folder structure inside `/data/photos` (= `/mnt/user/phot
 |`UPLOAD_LOCATION`|`/data/photos`|NFS mount point on host|
 |`DB_DATA_LOCATION`|`/opt/appdata/immich/postgres`|Local disk — never NFS|
 |`TZ`|`America/Chicago`|Timezone|
-|`IMMICH_VERSION`|`release`|Always pulls latest stable|
+|`IMMICH_VERSION`|`v3.4.3`|Explicit reviewed version; both Compose fallbacks match|
 |`DB_PASSWORD`|see `.env`|Gitignored — never commit|
 |`DB_USERNAME`|`postgres`|Postgres user|
 |`DB_DATABASE_NAME`|`immich`|Postgres database name|
+
+---
+
+### Verified Security Patch — December 20, 2026
+
+Immich was upgraded from v3.4.2 to v3.4.3 to address a critical upload-related remote code execution vulnerability. The moving `release` tag had advanced to v4.0.0; the major-version upgrade and PostgreSQL 19 migration were deliberately deferred.
+
+- Verified the running version, NFS photos mount, existing database backups and Compose configuration before deployment.
+- Created a fresh pre-upgrade database backup and checked its integrity. A full restore test was not performed.
+- Retained the original v3.4.2 application images locally for potential rollback.
+- Set `IMMICH_VERSION=v3.4.3` in the Git-excluded `.env` and changed both tracked Compose image fallbacks to `${IMMICH_VERSION:-v3.4.3}`.
+- Pulled and recreated only the application server and machine-learning services. PostgreSQL 14 and Valkey 9 were unchanged.
+- Verified the application version, container health, functional application checks and live Komodo inventory after deployment.
+- Committed and pushed the Compose change to `homelab-infra` in commit `7bbb0bf`. The `.env` remains outside Git.
+
+Upstream release: [https://github.com/immich-app/immich/releases/tag/v3.4.3](https://github.com/immich-app/immich/releases/tag/v3.4.3)
+
+Keep the application images pinned to the same reviewed version. Komodo image polling alone cannot discover newer version tags reliably; review upstream releases and security advisories separately. Do not revert to `release` or combine this patch with a database or major-version upgrade. Retained images and a checked backup provide recovery options, not proof that a downgrade or full restore will succeed.
 
 ---
 
@@ -323,7 +341,7 @@ After a fresh DB restore, run these jobs in order to fully re-index the library:
 
 ## Database Backups
 
-Immich automatically backs up its database nightly to `/data/photos/backups/` (= `/mnt/user/photos/backups/` on NAS). These are retained for 7 days by default.
+Immich automatically backs up its database nightly to `/data/photos/backups/` (= `/mnt/user/photos/backups/` on NAS). The previous documentation recorded a seven-day default, but the actual configured retention has not been verified; backup files observed during December maintenance should not be treated as proof of the configured policy.
 
 These backups are on the NAS ZFS mirror pool, within `zfs-mirror/photos` (not the separate `zfs-mirror/backups` dataset). The photos dataset contains the library and Immich-generated database dump files; the live Postgres database is on VM 105's local virtual disk.
 
@@ -348,7 +366,7 @@ gunzip -c /data/photos/backups/<backup-filename>.sql.gz | docker exec -i immich_
 docker start immich_server
 ```
 
-> Always use the psql CLI method — the Immich UI restore is unreliable and can fail silently mid-migration.
+> Historical recovery method: the UI restore failed during the v2 → v3 migration. For future restores, follow the version-appropriate upstream recovery procedure and verify backup format, database preparation, and compatibility first. Do not blindly import a dump into a populated production database.
 
 ---
 
@@ -403,9 +421,10 @@ For upload timeout settings, see the separate **static** Traefik Compose flags d
 
 |Decision|Rationale|
 |---|---|
+|Explicit Immich application version pins|Prevent an unreviewed major-version jump through the moving `release` tag; review upstream releases separately from Komodo polling.|
 |Dedicated VM on new pve-prod-02|ML worker CPU spikes remain isolated from the media stack; replacement i7-12700/48 GB node provides additional compute/memory headroom. Historical placement decisions are in `architecture/decisions-log.md`.|
 |Postgres on local VM disk|Immich explicitly does not support NFS for Postgres. Local disk avoids NFS latency and locking issues.|
-|DB restore via psql CLI|UI restore failed silently mid-migration. CLI restore is reliable and provides clear output.|
+|DB restore via psql CLI (historical)|UI restore failed silently mid-migration. CLI recovery succeeded in that incident; future restores require version-specific validation.|
 |Official compose volume mapping `:/data`|Non-standard paths cause DB asset path mismatches on future migrations. Official mapping ensures consistency with Immich tooling.|
 |LAN-only by default|No need for permanent external exposure. Temporary tunnel added for wedding event only — see cloudflare-tunnel.md.|
 |buffalo_s over buffalo_l|Faster on CPU-only VM with negligible accuracy difference for a personal library.|
@@ -420,5 +439,5 @@ For upload timeout settings, see the separate **static** Traefik Compose flags d
 - NUT client not yet configured — to be done in Phase 5 Wave 7
 - `gio` user added to `service` group (GID 2000) on immich-prod-01 for file permission consistency
 - git identity configured: `delgadogiovanny@gmail.com` / `giohosted`
-- The previous v3.0.2 version note was superseded by a live `immich_server` startup log confirming v3.3.5 on November 1, 2026 (CST). The application version was not independently rechecked after the November 13 host migration.
+- The previous v3.0.2 version note was superseded by a live `immich_server` startup log confirming v3.3.5 on November 1, 2026 (CST). The December 20 maintenance subsequently confirmed v3.4.2 before upgrading to v3.4.3.
 - Related host documents: `architecture/compute/pve-prod-02.md`, `architecture/compute/pve-prod-03.md`.
