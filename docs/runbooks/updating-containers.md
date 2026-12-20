@@ -70,7 +70,7 @@ Use this approach to supplement Komodo update monitoring:
 - Review upstream releases, security advisories, and relevant issue reports before selecting a target. An absence of identified regression reports is not a guarantee of compatibility.
 - Prioritize applicable security fixes, and prefer a supported same-family patch over an unrelated release-family upgrade when it addresses the issue.
 - Preserve operator approval, backup checks, controlled deployment, and functional testing. The observer remains read-only and does not automatically apply patches.  
-    The December 12 Authentik and December 20 Immich updates are verified examples of this workflow; see the Authentik example below and services/infra/authentik.md. This does not establish that continuous monitoring or automated deployment has been implemented for every service.
+    The December 12 Authentik and December 20 Immich and Traefik updates are verified examples of this workflow; see the Authentik example below and services/infra/authentik.md. This does not establish that continuous monitoring or automated deployment has been implemented for every service.
 
 ### Moving Image Tags
 
@@ -78,7 +78,7 @@ Several Homelab v3 applications use moving image tags, including latest and appl
 
 Examples include:
 
-- Traefik: traefik:latest
+- Traefik: formerly `traefik:latest`; explicitly pinned to `traefik:v3.8.3` since December 20, 2026
 - Immich: formerly `release`; explicitly pinned to `v3.4.3` since December 20, 2026
 - Other applications using latest or equivalent rolling tags  
     Moving tags are intentional where appropriate, but they introduce additional maintenance considerations.
@@ -411,11 +411,11 @@ Avoid unnecessary restarts of unrelated services.
 Host: docker-prod-01  
 IP: 192.168.30.11  
 Stack: /opt/stacks/traefik  
-Image: traefik:latest
+Image: `traefik:v3.8.3` (verified 2026-12-20)
 
 Traefik provides reverse-proxy and TLS services for multiple Homelab applications. Its updates should be deliberate because recreating the container temporarily interrupts HTTP and HTTPS routing.
 
-Verified implementation: On 2026-11-14, Traefik was upgraded from v3.6.25 to v3.7.19.
+Historical implementation: On 2026-11-14, Traefik was upgraded from v3.6.25 to v3.7.19.
 
 The image tag was changed from traefik:v3.6 to traefik:latest.
 
@@ -429,7 +429,7 @@ Identify the current running version:
 sudo docker exec traefik traefik version  
 Read the target release notes and migration documentation.
 
-Because latest is a moving tag, do not assume the next available image belongs to the same major release.
+Select an explicit reviewed target version; do not switch back to `latest`. Monitor upstream releases and advisories separately from Komodo polling.
 
 ### Step 2 — Verify Persistent Data and Backups
 
@@ -444,7 +444,7 @@ Identify the critical configuration:
 
 Verify that suitable backups are available.
 
-The November 14 upgrade used a root-protected archive containing these files.
+The November 14 and December 20 upgrades used root-protected archives containing these files. Verify archive integrity and contents; preserve the running image under a version-specific rollback tag before pulling.
 
 Backup contents containing .env and certificate private keys must not be committed to Git or stored in an unprotected location.
 
@@ -452,21 +452,17 @@ Backup contents containing .env and certificate private keys must not be committ
 
 Before changing Traefik, verify important application routes and TLS behavior.
 
-Example:  
-for host in  
-auth.giohosted.com  
-photos.giohosted.com  
-do  
-echo "===== $host ====="
+Example:
 
-curl --noproxy '*' -sS  
---connect-timeout 5  
---max-time 15  
---resolve "$host:443:127.0.0.1"  
--o /dev/null  
--w 'HTTP=%{http_code} TLS=%{ssl_verify_result}\n'  
-"https://$host/"  
-done  
+```
+for host in auth.giohosted.com photos.giohosted.com komodo.giohosted.com; do
+  echo "===== $host ====="
+  curl --noproxy '*' -sS --connect-timeout 5 --max-time 15 \
+    --resolve "$host:443:127.0.0.1" -o /dev/null \
+    -w 'HTTP=%{http_code} TLS=%{ssl_verify_result}\n' "https://$host/"
+done
+```
+
 The November 14 baseline was:
 
 - Authentik: HTTP 302
@@ -478,19 +474,21 @@ Also verify any other services relevant to the planned maintenance.
 
 ### Step 4 — Download and Inspect the Target Image
 
+```
 cd /opt/stacks/traefik
+OLD_IMAGE_ID=$(sudo docker inspect traefik --format '{{.Image}}')
+sudo docker tag "$OLD_IMAGE_ID" traefik:rollback-<previous-version>
+sudo docker image inspect traefik:rollback-<previous-version> --format '{{.Id}}'
+sudo docker pull traefik:<approved-version>
+sudo docker run --rm --network none --entrypoint traefik traefik:<approved-version> version
+sudo docker image inspect traefik:<approved-version> --format '{{.Id}}'
+```
 
-sudo docker pull traefik:latest  
-Inspect the downloaded version without replacing production:  
-sudo docker run --rm  
---network none  
---entrypoint traefik  
-traefik:latest version  
-On November 14, this confirmed v3.7.19 before deployment.
+Replace both placeholders with actual reviewed version tags before running. Confirm the rollback tag points to the original running image and the downloaded binary reports the intended target version. On November 14 the inspected moving tag resolved to v3.7.19; on December 20 the explicit target was v3.8.3.
 
 ### Step 5 — Validate Configuration Changes
 
-If a version-controlled Compose change is required:  
+Change the Compose image pin to the approved target version, then validate the configuration and inspect the resolved image with `sudo docker compose config --images`.  
 sudo docker compose config --quiet
 
 git -C /opt/stacks diff -- traefik/compose.yaml  
@@ -498,17 +496,18 @@ For newly introduced static Traefik options, use a safe application-level valida
 
 Compose validation alone does not establish that the target Traefik binary recognizes every command-line flag.
 
-Commit and push reviewed Compose changes before deployment when practical.
+After successful functional verification, commit and push only the reviewed Compose change. Preserve unrelated working-tree changes.
 
 Never stage .env, certificate storage, or other secrets.
 
 ### Step 6 — Deploy Traefik
 
-Once the image and configuration have been reviewed:  
-sudo docker compose up -d  
---no-deps  
---pull never  
-traefik  
+Once the image and configuration have been reviewed:
+
+```
+sudo docker compose up -d --no-deps --pull never traefik
+```
+
 This recreates only the Traefik Compose service.
 
 Expect a brief interruption to reverse-proxy access.
@@ -535,6 +534,31 @@ Verify:
 - Both applications worked normally in a browser.
 - Encoded null characters (%00) and backslashes (%5C) returned HTTP 400.
 - The relevant security startup warnings were no longer present.
+
+### Verified Security Upgrade — 2026-12-20
+
+Traefik was upgraded from v3.8.1 to v3.8.3 on docker-prod-01 to address upstream security fixes. The Compose image was explicitly pinned to `traefik:v3.8.3` rather than continuing to use `latest`.
+
+- Release: [v3.8.3](https://github.com/traefik/traefik/releases/tag/v3.8.3); upstream advisories: GHSA-7vpc-68c2-vjw4, GHSA-h7j7-gm2j-mq6j, GHSA-jh7r-pf92-7jp8.
+- Protected local backup: `/opt/appdata/traefik/backups/traefik-pre-upgrade-v3.8.1-20261220-200856.tar.gz` (12,706 bytes, root:root, mode 600). Gzip integrity and archive listing passed; includes Compose, `.env`, `acme.json`, dynamic routes and disabled Beszel route. No full restore test performed.
+- Previous running image retained as `traefik:rollback-v3.8.1`; verified version and image ID `sha256:e7db1d52872c35deece0a5094549bd49ff8f63f940b88b92b9fc6a48a80c729a`.
+- Target image downloaded and inspected before deployment; running image ID `sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09` matched the reviewed image.
+- Only Traefik was recreated using `sudo docker compose up -d --no-deps --pull never traefik`. Version 3.8.3, running status and zero restarts verified; Docker, file and ACME providers initialized, with no error/fatal log entries in the post-deployment check.
+- Git commit `386403c` (Pin Traefik to v3.8.3 for security fixes) pushed to `homelab-infra`; docker-prod-01 HEAD and origin/main matched. Unrelated books Compose modification and untracked torrent file were preserved. Other host checkouts were not reverified.
+
+|Check|Before|After|
+|---|---|---|
+|Authentik HTTPS|302 / TLS 0|302 / TLS 0|
+|Immich HTTPS|200 / TLS 0|200 / TLS 0|
+|Komodo HTTPS (loopback)|403 / TLS 0|403 / TLS 0|
+|HTTP redirect|—|301 to HTTPS|
+|Encoded null and backslash|—|400 for each|
+
+The Komodo loopback 403 matched the baseline; authorized browser access was confirmed by the operator. Browser functional checks passed, and live Komodo inventory confirmed the Traefik stack running on the pinned image and all 24 containers on docker-prod-01 running. Header-alias deletion, encoded-character restrictions and both 600-second responding timeouts remained configured.
+
+**Deferred:** Startup emitted warnings that default TLS options and internal server transport permit non-post-quantum key exchanges. No TLS policy change was made. Review client and backend compatibility before considering TLS 1.3-only or post-quantum-only settings. These warnings are not evidence of a routing failure. Full rollback, certificate renewal and every router workflow were not tested.
+
+**Ongoing:** Review upstream releases and advisories separately from Komodo polling; a pinned version tag will not automatically track new release tags. Retain the rollback image and protected backup until recovery requirements are satisfied; neither is proof of a tested restore.
 
 ### Rollback
 
