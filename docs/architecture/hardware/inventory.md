@@ -1,6 +1,6 @@
 # Hardware Inventory
 
-**Last Updated:** 2026-12-04 (pve-prod-03 RAM upgrade verified; November 14 compute/guest placement and other prior verification dates retained; NAS drive verification remains dated 2026-10-31)
+**Last Updated:** 2026-12-21 (F09 Proxmox software versions reconciled; December 4 pve-prod-03 RAM upgrade, November 14 compute/guest placement, and other prior verification dates retained; NAS drive verification remains dated 2026-10-31)
 
 ---
 
@@ -22,7 +22,7 @@
 | **Boot Config** | ZFS RAID-1 mirror — configured in Proxmox installer |
 | **Networking (LAN)** | 2x 2.5GbE RJ45 built-in — uplink to USW-Pro-Max-24 for VMs |
 | **Networking (Storage)** | 2x 10GbE SFP+ built-in — Port 1: DAC to NAS on own storage subnet |
-| **OS** | Proxmox VE 9.1.6 |
+| **OS** | Proxmox VE 9.2.27, kernel `7.0.14-29-pve` |
 | **IP** | 192.168.10.11 (VLAN 10 — Management) |
 | **Purchased** | 2026-02-21 |
 | **Source** | Amazon |
@@ -45,7 +45,8 @@
 - Immich was originally planned for pve-prod-01, later ran on the old pve-prod-02, temporarily on pve-prod-03, and now runs on the replacement pve-prod-02. See `architecture/decisions-log.md`.
 - Authentik VM 104 originally ran on pve-prod-01. It was migrated offline to pve-prod-03 on November 14, 2026, retaining its 2 vCPU, 4 GiB RAM allocation, VLAN 30, and service IP `192.168.30.13`. Post-migration application, networking, SSO, and PBS backup checks passed. VM 104 is no longer registered on pve-prod-01.
 - The Authentik migration reduced critical service dependencies on pve-prod-01 ahead of its planned Proxmox VE 9.2.x update.
-- Proxmox VE 9.1.6 and kernel `6.17.13-1-pve` remained installed and running during the November 14 verification. The planned 9.2.x update had not yet been performed.
+- Historical November 14 verification: Proxmox VE 9.1.6 and kernel `6.17.13-1-pve` remained installed and running during that earlier check.
+- December 21, 2026 (F09): native host commands confirmed installed and running `pve-manager` 9.2.27 and running kernel `7.0.14-29-pve`. The planned 9.2.x update is already reflected in the live state. See the node software section in `architecture/compute/pve-prod-01.md` for verification details and the MCP package-version discrepancy.
 - NUT network-client monitoring is installed and operational; the existing configuration served as the reference for the two newly deployed Proxmox nodes.
 
 See `architecture/compute/pve-prod-01.md`.
@@ -156,11 +157,13 @@ See `architecture/compute/pve-prod-03.md` and `services/infra/authentik.md`.
 
 | Node | Hardware | Management IP | Proxmox VE | Current guests |
 |---|---|---|---|---|
-| pve-prod-01 | Minisforum MS-A2 | 192.168.10.11 | 9.1.6 | CT 100, VM 101, VM 107; VM 106 stopped |
+| pve-prod-01 | Minisforum MS-A2 | 192.168.10.11 | 9.2.27 | CT 100, VM 101, VM 107; VM 106 stopped |
 | pve-prod-02 | Dell OptiPlex 5000 SFF | 192.168.10.12 | 9.2.26 | VM 105 |
 | pve-prod-03 | Lenovo ThinkCentre M90q Tiny | 192.168.10.13 | 9.2.26 | CT 102, VM 104 |
 
 All three nodes were online and the cluster was quorate during the November 14 live verification.
+
+**Software-version verification (December 21, 2026):** pve-prod-01 manager 9.2.27 and kernel `7.0.14-29-pve` confirmed natively; pve-prod-02 and pve-prod-03 manager 9.2.26 and kernel `7.0.14-28-pve` confirmed via live node status. This software-only reconciliation does not reverify historical guest placement or other hardware details.
 
 **Installed cluster RAM (December 4, 2026):** 128 GB total (pve-prod-01: 32 GB; pve-prod-02: 48 GB; pve-prod-03: 48 GB), increased from 104 GB. All three nodes were online during the December 4 live memory verification; other cluster architecture verification dates remain unchanged.
 

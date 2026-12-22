@@ -2,7 +2,7 @@
 
 **Role:** Primary Proxmox node — hosts primary infrastructure VMs and LXCs  
 **Status:** Active  
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-21 (F09 software-version reconciliation; other verification dates retained)
 
 ---
 
@@ -26,11 +26,15 @@
 
 | Field | Value |
 |---|---|
-| **OS** | Proxmox VE 9.1.6 |
-| **Kernel** | 6.17.13-1-pve |
+| **OS** | Proxmox VE 9.2.27 (installed and running `pve-manager`; `proxmox-ve` metapackage 9.2.0) |
+| **Kernel** | 7.0.14-29-pve (running) |
 | **Debian base** | Trixie (Debian 13) |
 
-**November 14 verification:** Proxmox VE `9.1.6` and kernel `6.17.13-1-pve` remained active. The planned update to Proxmox VE 9.2.x had not yet been performed.
+**November 14 verification (historical):** Proxmox VE `9.1.6` and kernel `6.17.13-1-pve` remained active at the earlier verification. The planned update to Proxmox VE 9.2.x had not yet been performed at that time.
+
+**December 21 verification (F09):** Native `pveversion -v` and `dpkg-query -W pve-manager` confirmed installed and running manager version `9.2.27` (build `9583db5e450078e7`). `uname -r` confirmed running kernel `7.0.14-29-pve`. The recorded boot time from `uptime -s` was November 14, 2026 at 20:41:23 (node local time). The earlier 9.2.x upgrade is therefore already reflected in the live software state; its exact execution time has not been independently established.
+
+**MCP verification caveat:** The Proxmox MCP package-versions tool returned an individual `pve-manager` item of `9.3.1` even though its manager-version field reported `9.2.27/9583db5e450078e7`. Both native host checks agree with the latter. Do not treat the individual package item as proof that 9.3.1 is installed; the cause of the discrepancy remains unverified. Use native package queries and the running manager/kernel fields to corroborate installed software versions before proposing a maintenance change. No package updates or reboot were performed for F09.
 
 ---
 

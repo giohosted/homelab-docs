@@ -3,7 +3,7 @@
 **Version:** 8.0  
 **Owner:** Gio  
 **Status:** Operational — hardening in progress; AI-powered audit and observer enhancements planned  
-**Last Updated:** 2026-12-13  
+**Last Updated:** 2026-12-21  
 **Scope:** Current architecture, remaining operational work, AI Observer evolution, and future learning initiatives
 
 ---
@@ -52,13 +52,13 @@ The roadmap now has **two active, parallel tracks**:
 
 ## SECTION 2 — VERIFIED CURRENT ARCHITECTURE
 
-*Point-in-time summary: November 14, 2026, with the December 4 pve-prod-03 RAM upgrade incorporated. Consult the linked service and architecture files for details; this section is intentionally concise.*
+*Point-in-time summary: November 14, 2026, with the December 4 pve-prod-03 RAM upgrade and December 21 (F09) Proxmox software-version reconciliation incorporated. Consult the linked service and architecture files for details; this section is intentionally concise.*
 
 ### 2.1 Physical Hosts and Cluster
 
 | Host | Hardware | Management IP | Current role / placement |
 |---|---|---|---|
-| `pve-prod-01` | Minisforum MS-A2, Ryzen 9 7945HX, 32 GiB class RAM | `192.168.10.11` | Primary Proxmox node; PVE 9.1.6; U5–U6 |
+| `pve-prod-01` | Minisforum MS-A2, Ryzen 9 7945HX, 32 GiB class RAM | `192.168.10.11` | Primary Proxmox node; PVE 9.2.27; U5–U6 |
 | `pve-prod-02` | Dell OptiPlex 5000 SFF, i7-12700, 48 GB RAM, mirrored NVMe | `192.168.10.12` | Replacement Proxmox node; PVE 9.2.26; U17; switch port 19 |
 | `pve-prod-03` | Lenovo ThinkCentre M90q Tiny, i7-10700, 48 GB RAM, mirrored NVMe | `192.168.10.13` | Third Proxmox voting node; PVE 9.2.26; U7; switch port 16 |
 | `nas-prod-01` | i5-13400, 32 GB RAM, Rosewill RSV-L4412U, Unraid 7.3.4 | `192.168.10.10` | NAS, Plex, Docker PBS, NUT server; U8–U11 |
@@ -133,7 +133,7 @@ This roadmap does not maintain a duplicate complete container inventory or crede
 | Original Phase 0 — Procurement / physical build | **Historical build completed**, subsequently expanded | Maintain accurate hardware and rack records |
 | Original Phase 1 — Networking foundation | **Operational; security verification incomplete** | Validate intended inter-network restrictions and VLAN terminology |
 | Original Phase 2 — NAS / storage | **Operational**, later revised; F06 manual integrity and snapshot checks passed December 13 | Verify unattended ZFS jobs, retention and recovery readiness |
-| Original Phase 3 — Proxmox foundation | **Operational; superseded two-node plan** | Maintain three-node cluster; review node 01 upgrade readiness |
+| Original Phase 3 — Proxmox foundation | **Operational; superseded two-node plan** | Maintain three-node cluster; node 01 already running 9.2.x (F09); evaluate future updates separately |
 | Original Phase 4 — Service migration | **Completed in existing phase record**, with later guest moves | Maintain functioning services and independent backups |
 | Phase 5 — Hardening and operational readiness | **In progress** | Complete Waves 7–8 and close restore/UPS/security gaps |
 | AI Observer foundation (four MCP integrations and Komodo host coverage) | **Implemented and end-to-end verified** | Improve recovery assurance, then extend read-only visibility where justified |
@@ -175,7 +175,7 @@ The original Phase 5 record identifies Waves 1–6 as implemented, including:
 | Unraid/PBS access | PBS runs on Docker Host networking | Verify TCP 8007 exposure on Services and Management interfaces |
 | Legacy v2 systems | Decommission status not independently reverified | Dependency scan, confirmed shutdown/decommission, DNS cleanup |
 | Management VLAN description | Historical "VLAN 10" conflicts with UniFi VLAN ID 1 | Verify actual switch-port tagging; correct documentation, not arbitrary live VLANs |
-| PVE software versions | Node 01 9.1.6; nodes 02/03 9.2.26 (last verified) | Review node 01 upgrade notes, backup/rollback readiness, then separately authorize upgrade |
+| PVE software versions (F09) | Verified December 21: node 01 9.2.27; nodes 02/03 9.2.26. Earlier node 01 9.2.x upgrade is already reflected in production | Version documentation reconciled; evaluate future updates separately using verified installed versions, release notes, backup/rollback readiness, and explicit authorization |
 
 **Priority rule:** Investigate read-only first. Change firewall, SSH, identity, or networking configuration only after impact and rollback are understood.
 
@@ -497,7 +497,7 @@ The two active tracks may progress concurrently, but neither should compromise i
 | 1 | Complete documentation reconciliation | Existing sources and verified live state | Current topology accurate; obsolete PBS/two-node references removed from active docs |
 | 2 | Perform one-time AI baseline audit | Four existing read-only integrations | Actionable, evidence-ranked findings without installing new agents |
 | 3 | Close critical recovery and security gaps | Scoped Phase 5 work | Restore test, backup maintenance evidence, and agreed firewall priorities |
-| 4 | Review `pve-prod-01` upgrade readiness | Backups, maintenance window, release notes | Approved, validated upgrade plan before execution |
+| 4 | Evaluate future Proxmox updates (all nodes) | Verified installed software versions, backups, maintenance window, release notes | Approved, validated upgrade plan before execution when an update is justified; the prior node 01 9.2.x version discrepancy was reconciled in F09 |
 | 5 | Pilot one application API adapter | Baseline shows meaningful missing application data | Narrow approved reads; verified write denial; useful diagnostics |
 | 6 | Pilot one system/file collector if justified | Specific unanswered audit question | Allowlisted reads, safe data handling, no shell delegation |
 | 7 | Pilot recurring health and release reporting | Approved sources, tested scheduling, alert thresholds | A successful report and a follow-up run without noise or data leaks |
