@@ -1,6 +1,6 @@
 # Hardware Inventory
 
-**Last Updated:** 2026-12-21 (F09 Proxmox software versions reconciled; December 4 pve-prod-03 RAM upgrade, November 14 compute/guest placement, and other prior verification dates retained; NAS drive verification remains dated 2026-10-31)
+**Last Updated:** 2026-12-22 (F10 pve-prod-01 disk inventory and boot verification; F09 Proxmox software versions reconciled; December 4 pve-prod-03 RAM upgrade, November 14 compute/guest placement, and other prior verification dates retained; NAS drive verification remains dated 2026-10-31)
 
 ---
 
@@ -18,7 +18,7 @@
 | **RAM** | 32GB DDR5 SO-DIMM (1x 32GB. Will add 2nd stick in the future) |
 | **RAM Max** | 96GB |
 | **Boot Drive 1** | Samsung 980 NVMe 1TB S/N: S64ANS0W120169T |
-| **Boot Drive 2** | Sabrent Rocket NVMe 1TB |
+| **Boot Drive 2** | Micron 2450 NVMe 1024GB — S/N: 220936C0717F |
 | **Boot Config** | ZFS RAID-1 mirror — configured in Proxmox installer |
 | **Networking (LAN)** | 2x 2.5GbE RJ45 built-in — uplink to USW-Pro-Max-24 for VMs |
 | **Networking (Storage)** | 2x 10GbE SFP+ built-in — Port 1: DAC to NAS on own storage subnet |
@@ -41,7 +41,9 @@
 **Notes:**
 
 - Radeon 680M iGPU not configured at launch — Plex transcoding runs on the NAS via i5-13400 QuickSync. Available later for ML inference or additional transcoding if needed.
-- ZFS RAID-1 mirror on boot drives fixes the main fragility from v2 (single NVMe boot). Single drive failure does not kill the hypervisor.
+- ZFS RAID-1 mirror on boot drives addresses the main storage fragility from v2 (single NVMe boot).
+- December 22, 2026 (F10): native disk inventory confirmed Samsung 980 (931.5 GiB) and Micron 2450 (953.9 GiB), not the previously documented Sabrent. MCP SMART health passed on both; endurance used was 11% and 3%, respectively. `rpool` and both mirror members were ONLINE with zero read/write/checksum errors; December 13 scrub repaired 0B with zero errors.
+- Both UEFI boot partitions (`BDEC-2FC9`, `BDEC-912E`) are configured with matching kernels, including the running `7.0.14-29-pve`. Independent physical boot from each SSD remains untested. The drive replacement history is unknown. See `architecture/compute/pve-prod-01.md` for detailed verification.
 - Immich was originally planned for pve-prod-01, later ran on the old pve-prod-02, temporarily on pve-prod-03, and now runs on the replacement pve-prod-02. See `architecture/decisions-log.md`.
 - Authentik VM 104 originally ran on pve-prod-01. It was migrated offline to pve-prod-03 on November 14, 2026, retaining its 2 vCPU, 4 GiB RAM allocation, VLAN 30, and service IP `192.168.30.13`. Post-migration application, networking, SSO, and PBS backup checks passed. VM 104 is no longer registered on pve-prod-01.
 - The Authentik migration reduced critical service dependencies on pve-prod-01 ahead of its planned Proxmox VE 9.2.x update.

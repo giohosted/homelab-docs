@@ -2,7 +2,7 @@
 
 **Role:** Primary Proxmox node — hosts primary infrastructure VMs and LXCs  
 **Status:** Active  
-**Last Updated:** 2026-12-21 (F09 software-version reconciliation; other verification dates retained)
+**Last Updated:** 2026-12-22 (F10 physical disk and boot verification; prior verification dates retained)
 
 ---
 
@@ -15,7 +15,7 @@
 | **iGPU** | AMD Radeon 680M (available for future ML/transcoding — not used at launch) |
 | **RAM** | 32GB DDR5 SO-DIMM (1x 32GB — 2nd slot empty, max 96GB) |
 | **Boot Drive 1** | Samsung 980 NVMe 1TB — S/N: S64ANS0W120169T |
-| **Boot Drive 2** | Sabrent Rocket NVMe 1TB |
+| **Boot Drive 2** | Micron 2450 NVMe 1024GB — S/N: 220936C0717F |
 | **Boot Config** | ZFS RAID-1 mirror (pool: rpool) — configured in Proxmox installer |
 | **LAN NIC** | 2x 2.5GbE RJ45 built-in (igc + r8169) |
 | **Storage NIC** | 2x 10GbE SFP+ built-in — Port 1: DAC to nas-prod-01 |
@@ -555,7 +555,20 @@ The service documentation and runbook are authoritative for container settings, 
 
 ### Boot Drive Configuration
 
-ZFS RAID-1 mirror selected during Proxmox installer. Both NVMe drives appear in rpool — single drive failure does not kill the hypervisor. This was the primary fragility in v2 (single NVMe boot) and is fixed in v3.
+ZFS RAID-1 mirror selected during Proxmox installer. Both NVMe drives participate in `rpool`, providing redundancy against a single drive failure. This addresses the primary storage fragility in v2 (single NVMe boot).
+
+**December 22, 2026 verification (F10):** Native `lsblk -d -o NAME,MODEL,SERIAL,SIZE`, `zpool status -P rpool`, and `proxmox-boot-tool status` corroborated the live Proxmox MCP disk and pool inventory.
+
+| Drive | Device at verification | Capacity | SMART | Endurance used | ZFS member |
+|---|---|---|---|---|---|
+| Samsung SSD 980 1TB (`S64ANS0W120169T`) | `/dev/nvme1n1` | 931.5 GiB | PASSED | 11% | `nvme-eui.002538d13140deb2-part3` |
+| Micron 2450 NVMe 1024GB (`220936C0717F`) | `/dev/nvme0n1` | 953.9 GiB | PASSED | 3% | `nvme-eui.000000000000000100a0752236c0717f-part3` |
+
+- SMART health and endurance figures are from the MCP disk inventory; device names are not persistent identifiers.
+- `rpool` and `mirror-0` were ONLINE, with zero read/write/checksum errors on both members and no known data errors. The last scrub completed December 13 at 00:25:12, repaired 0B in 1m 11s, and reported zero errors.
+- UEFI boot is active. `proxmox-boot-tool status` confirmed both EFI partitions (`BDEC-2FC9` and `BDEC-912E`) configured with kernels `6.17.13-1-pve`, `6.17.13-21-pve`, and `7.0.14-29-pve`. Independent physical boot from each SSD remains untested.
+- The previously documented Sabrent drive is not present in the verified inventory; its installation/replacement history is unknown.
+- The pool feature-upgrade advisory is not a pool fault. No feature upgrade, storage change, or reboot was performed for F10.
 
 ### Issues Encountered
 
