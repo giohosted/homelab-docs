@@ -1,6 +1,6 @@
 # Rack Layout
 
-**Last Updated:** 2026-11-14  
+**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)  
 **Rack:** StarTech 4POSTRACK18U (18U open-frame)  
 **Status:** Built — three-node Proxmox architecture installed
 
@@ -105,9 +105,9 @@ The three-node Proxmox cluster remained healthy and quorate.
 
 | Cable | Length | From | To | Purpose |
 |---|---|---|---|---|
-| 10Gtek DAC | 0.5M | UDM-SE SFP+ | Switch SFP+ Port 1 (physical port 25) | 10GbE uplink between router and switch |
+| 10Gtek DAC | 0.5M | UDM-SE SFP+ | Switch physical port 26 (SFP+) | 10GbE uplink between router and switch |
 | Cable Matters DAC | 2M | nas-prod-01 X710 Port 1 | pve-prod-01 SFP+ Port 1 | Storage traffic — dedicated point-to-point, off LAN switch |
-| Cable Matters DAC | 2M | nas-prod-01 X710 Port 2 | Switch SFP+ Port 2 (physical port 26) | NAS data/NFS interface to switch, Services VLAN 30 |
+| Cable Matters DAC | 2M | nas-prod-01 X710 Port 2 | Switch physical port 25 (SFP+) | NAS data/NFS interface to switch, Services VLAN 30 |
 
 **Notes:**
 
@@ -128,13 +128,13 @@ The following table combines the existing cable documentation with the newly con
 
 | Device | Interface | Link Speed | Switch Port | VLAN Profile |
 |---|---|---|---|---|
-| pve-prod-03 (Lenovo M90q) | 1GbE RJ45 | 1GbE | **SW Port 16** | VLAN-aware Proxmox uplink; live UniFi port profile not independently retrieved |
-| pi-prod-01 (Raspberry Pi) | 1GbE RJ45 | 1GbE | SW Port 17 (via PP15), last documented | Historical Trunk - All VLANs profile; current port profile not reverified |
-| pve-prod-02 (Dell OptiPlex 5000) | 1GbE RJ45 | 1GbE | **SW Port 19** (previously via PP17) | Trunk - All VLANs, last documented |
+| pve-prod-03 (Lenovo M90q) | 1GbE RJ45 | 1GbE | **SW Port 16** | Trunk - All VLANs; native Management |
+| pi-prod-01 (Raspberry Pi) | 1GbE RJ45 | 1GbE | SW Port 17 (historical PP15 path) | Mgmt - Only; native Management |
+| pve-prod-02 (Dell OptiPlex 5000) | 1GbE RJ45 | 1GbE | **SW Port 19** (previously via PP17) | Trunk - All VLANs; native Management |
 | nas-prod-01 onboard (TUF Z690) | 2.5GbE RJ45 | 2.5GbE | SW Port 20 (via PP18) | Mgmt - Only |
 | pve-prod-01 (MS-A2) | 2.5GbE RJ45 | 2.5GbE | SW Port 21 (via PP19) | Trunk - All VLANs |
 
-**November 14 live switch verification:**
+**Switch verification — December 27, 2026 (F11):** Port Manager screenshot confirms these device assignments, negotiated speeds, and native network profiles. Physical patch-panel routes and exact rack positions were not retraced.
 
 | Switch Port | State | Negotiated Speed | Identified Connection |
 |---|---|---|---|
@@ -143,12 +143,12 @@ The following table combines the existing cable documentation with the newly con
 | 19 | UP | 1 Gbps | pve-prod-02 — operator-confirmed |
 | 20 | UP | 2.5 Gbps | NAS management — existing documented mapping |
 | 21 | UP | 2.5 Gbps | Primary Proxmox — existing documented mapping |
-| 25 | UP | 10 Gbps | SFP+ uplink — existing documented mapping |
-| 26 | UP | 10 Gbps | NAS SFP+ data link — existing documented mapping |
+| 25 | UP | 10 Gbps | NAS SFP+ Services data link — Services Access, native VLAN 30 |
+| 26 | UP | 10 Gbps | UDM-SE SFP+ uplink — native Management VLAN 1 |
 
 The live switch interface confirmed port state and speed.
 
-The node-to-port identification for ports 16 and 19 was provided directly by the operator following physical installation.
+The current port names, IP addresses, and profiles in the December 27 screenshot confirm node-to-port identity.
 
 **Port 16:** The previous documentation classified switch ports 2–16 as unused/disabled. Port 16 is now active and carries `pve-prod-03` traffic. That historical statement is superseded.
 
@@ -158,7 +158,7 @@ The node-to-port identification for ports 16 and 19 was provided directly by the
 
 **UDM-SE uplink correction:** The previous rack document contained an RJ45 uplink entry describing the UDM-SE as connected to switch port 26. The live switch identifies port 26 as an SFP+ interface, not RJ45.
 
-The documented UDM-SE connection is the dedicated SFP+ DAC uplink. No additional RJ45 uplink is assumed.
+The UDM-SE connection is confirmed on physical port 26, with the NAS Services interface on physical port 25. No additional RJ45 uplink is assumed. Cable labels/lengths were not reverified.
 
 ### Management Network Terminology
 
@@ -172,7 +172,7 @@ Older documentation referred to the Management network as VLAN 10.
 
 This was a documentation naming convention rather than the VLAN ID returned by live UniFi.
 
-Existing physical switch-port profile names are retained where previously documented; no switch profile changes were made.
+F11 verified all three Proxmox ports (16, 19, 21) as Trunk - All VLANs with native Management. Pi (17) and NAS management (20) use Mgmt - Only, native Management. No switch profile changes were made.
 
 See `architecture/network/vlan-design.md`.
 
@@ -263,10 +263,10 @@ The existing patch-panel inventory is preserved below, with updated current-host
 
 | Patch Panel Port | Device | Cable Run | Switch Port | VLAN Profile |
 |---|---|---|---|---|
-| Not confirmed | pve-prod-03 (Lenovo M90q) | Physical path not documented | **SW Port 16** | Profile not independently reverified |
-| PP15 | pi-prod-01 (Raspberry Pi) | Direct; historical mapping | SW Port 17 | Trunk - All VLANs, last documented |
+| Not confirmed | pve-prod-03 (Lenovo M90q) | Physical path not documented | **SW Port 16** | Trunk - All VLANs; native Management |
+| PP15 | pi-prod-01 (Raspberry Pi) | Direct; historical mapping | SW Port 17 | Mgmt - Only; native Management |
 | PP16 | Synology NAS | Direct | SW Port 18 | Trusted Access |
-| PP17 | pve-prod-02 (Dell OptiPlex 5000) | Existing route; physical patch path not reverified after replacement | **SW Port 19** | Trunk - All VLANs, last documented |
+| PP17 | pve-prod-02 (Dell OptiPlex 5000) | Existing route; physical patch path not reverified after replacement | **SW Port 19** | Trunk - All VLANs; native Management |
 | PP18 | nas-prod-01 onboard 2.5GbE | Direct | SW Port 20 | Mgmt - Only |
 | PP19 | pve-prod-01 (MS-A2) | Direct | SW Port 21 | Trunk - All VLANs |
 | PP20 | Gio PC (Desktop) | Wall run | SW Port 22 | Trusted Access |
@@ -274,12 +274,12 @@ The existing patch-panel inventory is preserved below, with updated current-host
 | PP22 | Eufy Homebase | Wall run | SW Port 24 | IoT Access |
 | PP23 | U6-Pro AP | Wall run | UDM-SE Port 7 (PoE) | Trunk - All VLANs |
 | PP24 | UDM-SE WAN | Wall run | — | — |
-| SFP+ Port 1 | UDM-SE SFP+ | Direct DAC | SW physical port 25 | Uplink |
-| SFP+ Port 2 | nas-prod-01 X710 Port 2 | Direct DAC | SW physical port 26 | Services VLAN 30 |
+| SFP+ | UDM-SE SFP+ | Direct DAC | SW physical port 26 | Uplink; native Management |
+| SFP+ | nas-prod-01 X710 Port 2 | Direct DAC | SW physical port 25 | Services Access; native VLAN 30 |
 
 **Historical cabling caveat:** The source rack documentation was last updated March 10, 2026. Only the current Proxmox node connections and switch link states were specifically reconfirmed in November.
 
-The remaining patch-panel mappings are retained from the existing inventory and should not be treated as newly verified.
+The December 27 screenshot verifies switch-side assignments; historical patch-panel mappings are retained and not independently traced.
 
 **Wall runs (PP1–PP14):** Fill in as additional wall runs are terminated and labeled.
 

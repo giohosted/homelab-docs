@@ -4,7 +4,7 @@
 **Host:** dns-prod-02 (192.168.30.15) — secondary  
 **Container type:** LXC (Debian 12)  
 **Status:** Running — both instances verified November 13, 2026  
-**Last Updated:** 2026-11-13
+**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)
 
 ---
 
@@ -88,7 +88,7 @@ The logs also show bootstrap resolver requests to Quad9 addresses, including `9.
 
 > Verify the configured upstream and bootstrap resolver lists in both AdGuard interfaces before replacing the historical resolver configuration.
 
-> VLAN 10 (Management) uses public DNS independently of AdGuard. Proxmox management services should not depend on the DNS containers they host.
+> Management VLAN 1 (native) uses public DNS independently of AdGuard. Proxmox management services should not depend on the DNS containers they host.
 
 ---
 

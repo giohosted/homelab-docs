@@ -2,7 +2,7 @@
 
 **Role:** Primary Proxmox node — hosts primary infrastructure VMs and LXCs  
 **Status:** Active  
-**Last Updated:** 2026-12-22 (F10 physical disk and boot verification; prior verification dates retained)
+**Last Updated:** 2026-12-27 (F11 Management VLAN and switch-port verification; F10 physical disk and boot verification; prior verification dates retained)
 
 ---
 
@@ -43,10 +43,10 @@
 | Field | Value |
 |---|---|
 | **IP** | 192.168.10.11 |
-| **VLAN** | 10 — Management |
+| **VLAN** | 1 — Management (native/default, untagged) |
 | **Gateway** | 192.168.10.1 |
 | **DNS** | 192.168.10.1 |
-| **Switch port** | USW-Pro-Max-24 ports 17–24 (2.5GbE range) |
+| **Switch port** | USW-Pro-Max-24 port 21, Trunk - All VLANs, native Management (verified December 27) |
 | **Link speed** | 2500Mb/s confirmed via ethtool |
 
 ### Network Interfaces

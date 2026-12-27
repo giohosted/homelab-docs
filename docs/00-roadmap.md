@@ -3,7 +3,7 @@
 **Version:** 8.0  
 **Owner:** Gio  
 **Status:** Operational — hardening in progress; AI-powered audit and observer enhancements planned  
-**Last Updated:** 2026-12-21  
+**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)  
 **Scope:** Current architecture, remaining operational work, AI Observer evolution, and future learning initiatives
 
 ---
@@ -94,7 +94,7 @@ Authentik was migrated offline to node 03 on November 14. Application and SSO ch
 | IoT | 40 | `192.168.40.0/24` | Internal |
 | Game Servers | 50 | `192.168.50.0/24` | Dmz |
 
-**Historical correction:** The original roadmap mandated a dedicated Management VLAN ID 10 and said VLAN 1 would not be used. Live UniFi inspection instead shows the Management network as default VLAN ID 1 with subnet `192.168.10.0/24`. The IP subnet and VLAN tag are not synonymous. **No change to the working management VLAN is proposed merely to match the original plan.**
+**Historical correction:** The original roadmap mandated a dedicated Management VLAN ID 10 and said VLAN 1 would not be used. Live UniFi inspection instead shows the Management network as default VLAN ID 1 with subnet `192.168.10.0/24`. The IP subnet and VLAN tag are not synonymous. **No change to the working management VLAN is proposed merely to match the original plan.** F11 verified native switch profiles and all three Proxmox bridge configurations December 27.
 
 **Firewall validation:** Internal-to-Internal has a system-defined fallback allow policy, with explicit user-defined deny/allow rules implementing much of the intended segmentation. Trusted-to-IoT has no confirmed explicit deny. Internal-to-Dmz is allowed by the current system-defined policy. These paths require risk review and safe testing; never claim a global default-deny policy is already enforced.
 
@@ -174,7 +174,7 @@ The original Phase 5 record identifies Waves 1–6 as implemented, including:
 | UniFi rules | Live rule inventory inspected | Test Trusted→IoT, Internal→Dmz/IoT→Dmz, and targeted exceptions; propose changes separately |
 | Unraid/PBS access | PBS runs on Docker Host networking | Verify TCP 8007 exposure on Services and Management interfaces |
 | Legacy v2 systems | Decommission status not independently reverified | Dependency scan, confirmed shutdown/decommission, DNS cleanup |
-| Management VLAN description | Historical "VLAN 10" conflicts with UniFi VLAN ID 1 | Verify actual switch-port tagging; correct documentation, not arbitrary live VLANs |
+| Management VLAN and firewall-group reconciliation (F11) | December 27: verified native VLAN 1 on switch ports and all Proxmox bridges; corrected admin rule description and Proxmox group membership | F11 documentation reconciled; no VLAN changes; separate packet-level firewall validation remains open |
 | PVE software versions (F09) | Verified December 21: node 01 9.2.27; nodes 02/03 9.2.26. Earlier node 01 9.2.x upgrade is already reflected in production | Version documentation reconciled; evaluate future updates separately using verified installed versions, release notes, backup/rollback readiness, and explicit authorization |
 
 **Priority rule:** Investigate read-only first. Change firewall, SSH, identity, or networking configuration only after impact and rollback are understood.

@@ -3,7 +3,7 @@
 
 **Role:** Lightweight always-on infrastructure monitoring — Uptime Kuma; historical Beszel hub  
 **Status:** Active monitoring host; individual service states not fully reverified  
-**Last Updated:** 2026-11-13
+**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)
 
 ---
 
@@ -25,10 +25,10 @@
 |---|---|
 | **Hostname** | pi-prod-01 |
 | **IP** | 192.168.10.20 |
-| **VLAN** | 10 — Management |
+| **VLAN** | 1 — Management (native/default) |
 | **Gateway** | 192.168.10.1 |
 | **DNS** | 192.168.30.10 (AdGuard primary), 9.9.9.9 (fallback), per last documented configuration |
-| **Switch port profile** | Mgmt-Only (access port, VLAN 10) |
+| **Switch port profile** | Mgmt - Only, USW-Pro-Max-24 port 17, native Management (verified December 27) |
 | **Network manager** | NetworkManager (not dhcpcd) |
 
 ### Static IP Configuration
@@ -50,7 +50,7 @@ nmcli connection show "Wired connection 1"
 
 The Pi remains on the Management VLAN because it hosts infrastructure monitoring services accessed from the administrative network.
 
-The former QDevice requirement is no longer a reason to keep the Pi on VLAN 10. Any future network relocation would require a separate review of monitoring connectivity, access rules and management dependencies.
+The former QDevice requirement is no longer a reason to keep the Pi on VLAN 1 (native). Any future network relocation would require a separate review of monitoring connectivity, access rules and management dependencies.
 
 ---
 
@@ -200,7 +200,7 @@ For historical architecture rationale, see `architecture/decisions-log.md`.
 | Uptime Kuma | On Pi | Retained on Pi | Operational per latest inventory |
 | Beszel hub | On Pi | Retained on Pi | Previously deployed; live state requires verification |
 | Proxmox QDevice | Not present | Added for two-node cluster | Removed November 2026 |
-| VLAN | 20 — Trusted | 10 — Management | VLAN 10, per latest documentation |
+| VLAN | 20 — Trusted | 1 — Management (native/default) | VLAN 1, verified December 27 |
 | IP | 192.168.20.8 | 192.168.10.20 | 192.168.10.20, per latest documentation |
 
 ### November 2026 Architecture Changes
@@ -267,7 +267,7 @@ No SD card health check or storage migration was verified during this review.
 
 ### Network and Firewall
 
-The Pi is documented on VLAN 10 (Management).
+The Pi is on native Management VLAN 1, verified on switch port 17 December 27.
 
 Administrative access and monitoring traffic may involve connections from other VLANs.
 

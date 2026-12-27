@@ -2,7 +2,7 @@
 
 **Host (Hub):** pi-prod-01 (192.168.10.20)  
 **Status:** Running — dashboard verified 2026-11-14  
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)
 
 ---
 
@@ -174,7 +174,7 @@ The November 14 firewall review confirmed that this rule exists and is enabled.
 
 **Protocol scope:** The original Beszel documentation described TCP port 45876. The corresponding firewall documentation states that the exact TCP/UDP restriction was not independently confirmed. Do not assume that the live rule is TCP-only without verification.
 
-VLAN 10 hosts can communicate within the same subnet without traversing the inter-VLAN firewall.
+Management VLAN 1 (native) hosts can communicate within the same subnet without traversing the inter-VLAN firewall.
 
 ### Monitoring Traffic Direction
 

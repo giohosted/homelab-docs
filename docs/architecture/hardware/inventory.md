@@ -1,6 +1,6 @@
 # Hardware Inventory
 
-**Last Updated:** 2026-12-22 (F10 pve-prod-01 disk inventory and boot verification; F09 Proxmox software versions reconciled; December 4 pve-prod-03 RAM upgrade, November 14 compute/guest placement, and other prior verification dates retained; NAS drive verification remains dated 2026-10-31)
+**Last Updated:** 2026-12-27 (F11 Management VLAN and verified switch ports; F10 pve-prod-01 disk inventory and boot verification; F09 Proxmox software versions reconciled; December 4 pve-prod-03 RAM upgrade, November 14 compute/guest placement, and other prior verification dates retained; NAS drive verification remains dated 2026-10-31)
 
 ---
 
@@ -23,7 +23,7 @@
 | **Networking (LAN)** | 2x 2.5GbE RJ45 built-in — uplink to USW-Pro-Max-24 for VMs |
 | **Networking (Storage)** | 2x 10GbE SFP+ built-in — Port 1: DAC to NAS on own storage subnet |
 | **OS** | Proxmox VE 9.2.27, kernel `7.0.14-29-pve` |
-| **IP** | 192.168.10.11 (VLAN 10 — Management) |
+| **IP** | 192.168.10.11 (VLAN 1 (native) — Management) |
 | **Purchased** | 2026-02-21 |
 | **Source** | Amazon |
 | **Price Paid** | $575 |
@@ -68,7 +68,7 @@ See `architecture/compute/pve-prod-01.md`.
 | **Networking** | Built-in 1 GbE RJ45 → USW-Pro-Max-24; trunk-all profile, VLAN-aware `vmbr0` |
 | **OS** | Proxmox VE 9.2.26, kernel `7.0.14-28-pve` |
 | **BIOS** | Dell OptiPlex 5000 BIOS 1.43.0 (operator-confirmed November 13) |
-| **IP** | `192.168.10.12/24` (VLAN 10 — Management) |
+| **IP** | `192.168.10.12/24` (VLAN 1 (native) — Management) |
 | **Source** | Repurposed hardware; replacement of work-surplus OptiPlex 3070 Micro |
 
 **Current guest (verified November 14, 2026):**
@@ -89,7 +89,7 @@ See `architecture/compute/pve-prod-01.md`.
 - NUT client 2.8.1-5 was installed and configured November 13. Monitoring is enabled and active against the NAS UPS server; the Debian tmpfiles pre-start issue was corrected with a systemd drop-in. Real UPS-triggered shutdown remains untested.
 - On November 14, the node was gracefully shut down, physically cleaned, reassembled, and placed on a rack shelf. It returned online and resumed hosting Immich VM 105.
 - The live Proxmox check following maintenance confirmed the node online, `local-zfs` and PBS storage available, and cluster quorum healthy.
-- The exact rack-unit location and switch-port connection following physical relocation have not been reverified.
+- Switch port 19 (Trunk - All VLANs, native Management) verified December 27; exact rack-unit location remains unverified.
 
 See `architecture/compute/pve-prod-02.md`.
 
@@ -108,7 +108,7 @@ See `architecture/compute/pve-prod-02.md`.
 | **Networking** | 1 GbE RJ45 → USW-Pro-Max-24, port 16 in last verified layout |
 | **OS** | Proxmox VE 9.2.26, kernel `7.0.14-28-pve` |
 | **BIOS** | Lenovo M2WKT61A last documented; newer M2WKT65A identified for review, update completion not verified |
-| **IP** | `192.168.10.13/24` (VLAN 10 — Management) |
+| **IP** | `192.168.10.13/24` (VLAN 1 (native) — Management) |
 | **Bridge** | `vmbr0` VLAN-aware, `2-4094` |
 
 **Current guests (verified November 14, 2026):**
@@ -134,7 +134,7 @@ See `architecture/compute/pve-prod-02.md`.
 - NUT client 2.8.1-5 was installed and configured November 13. A systemd drop-in corrected the Debian tmpfiles pre-start issue.
 - Following the November 14 maintenance reboot, `nut-monitor.service` was verified enabled and active; `upsc ups@192.168.10.10 ups.status` returned `OL`.
 - Real UPS-triggered shutdown remains untested.
-- On November 14, the Lenovo was physically cleaned and placed on a rack shelf. The exact rack-unit placement and current physical switch port remain to be verified.
+- On November 14, the Lenovo was physically cleaned and placed on a rack shelf. Switch port 16 (Trunk - All VLANs, native Management) verified December 27; exact rack-unit placement remains unverified.
 
 **Workload placement consideration:**
 
@@ -196,13 +196,13 @@ See `architecture/compute/` and `architecture/decisions-log.md` for detailed nod
 | **Motherboard** | ASUS TUF Gaming Z690-Plus WiFi D4 (ATX, DDR4) |
 | **RAM** | 32GB DDR4 |
 | **HBA** | LSI SAS 9120-8i (migrated from previous host) |
-| **Onboard LAN** | Intel 2.5GbE (built-in on TUF Z690) → USW-Pro-Max-24 — VLAN 10 management interface (192.168.10.10). Unraid web UI intended for this interface. |
+| **Onboard LAN** | Intel 2.5GbE (built-in on TUF Z690) → USW-Pro-Max-24 port 20 (Mgmt - Only) — VLAN 1 (native) management interface (192.168.10.10). Unraid web UI intended for this interface. |
 | **10GbE NIC** | Dell Intel X710-DA2 (dual-port SFP+, PCIe) |
 | **X710 Port 1** | DAC → pve-prod-01 SFP+ Port 1 — dedicated point-to-point storage link (10GbE, no VLAN, off LAN switch) |
-| **X710 Port 2** | DAC → USW-Pro-Max-24 SFP+ Port 2 — VLAN 30 data interface (192.168.30.16). NFS exports and Plex container traffic served here. |
+| **X710 Port 2** | DAC → USW-Pro-Max-24 physical port 25 (SFP+) — VLAN 30 data interface (192.168.30.16). NFS exports and Plex container traffic served here. |
 | **Boot** | USB flash drive (Unraid OS) |
 | **OS** | Unraid 7.2.4 |
-| **IP (Management)** | 192.168.10.10 — onboard 2.5GbE — VLAN 10 |
+| **IP (Management)** | 192.168.10.10 — onboard 2.5GbE — VLAN 1 (native) |
 | **IP (Data/NFS)** | 192.168.30.16 — X710 Port 2 — VLAN 30 |
 | **Chassis Source** | eBay |
 | **Chassis Price** | $345 |
@@ -214,7 +214,7 @@ See `architecture/compute/` and `architecture/decisions-log.md` for detailed nod
 **Notes:**
 
 - Original mobo (Gigabyte B760M DS3H DDR4) was swapped out — it only had 1x usable PCIe slot (x16 physical, no secondary slot). Could not simultaneously fit the LSI HBA (x8 card) and 10GbE NIC (needs x4 minimum). ASUS TUF Z690 has a second x16 slot wired at x4 from the chipset, which solves the conflict cleanly. See `architecture/decisions-log.md`.
-- Two-interface design intentionally separates management plane from data plane. Services on VLAN 30 reach NFS/Plex via 192.168.30.16 without needing access to the Unraid management interface on VLAN 10. General Services-to-Management traffic is restricted by firewall policy.
+- Two-interface design intentionally separates management plane from data plane. Services on VLAN 30 reach NFS/Plex via 192.168.30.16 without needing access to the Unraid management interface on VLAN 1 (native). General Services-to-Management traffic is restricted by firewall policy.
 - Docker PBS uses Host networking, and the possibility of TCP 8007 being reachable on the management interface has not been independently ruled out. The intended management/data separation should not be interpreted as proof that every host-networked service is interface-restricted.
 - i5-13400 kept over i5-13600 — Unraid is IO-bound not compute-bound. i5-13600 sold to partially offset MS-A2 cost.
 - 32GB DDR4 kept; extra 2x 16GB sticks sold. No heavy VM workloads on Unraid — 32GB was considered generous for the original NAS role. Current memory requirements should also account for the PBS Docker deployment.
@@ -237,7 +237,7 @@ See `architecture/compute/` and `architecture/decisions-log.md` for detailed nod
 | **Boot Storage** | SD card |
 | **Networking** | 1x GbE RJ45 built-in |
 | **OS** | Raspberry Pi OS |
-| **IP** | 192.168.10.20 (VLAN 10 — Management) |
+| **IP** | 192.168.10.20 (VLAN 1 (native) — Management) |
 | **Source** | Microcenter ~ 2023 |
 
 **Notes:**
@@ -260,7 +260,7 @@ See `architecture/compute/` and `architecture/decisions-log.md` for detailed nod
 | Component | Detail |
 |---|---|
 | **Model** | UniFi Dream Machine Special Edition (UDM-SE) |
-| **IP** | 192.168.10.1 (VLAN 10 — Management, gateway) |
+| **IP** | 192.168.10.1 (VLAN 1 (native) — Management, gateway) |
 | **Rack Position** | U1 |
 | **Source** | Existing — carried forward from v2 |
 
@@ -274,12 +274,12 @@ See `architecture/compute/` and `architecture/decisions-log.md` for detailed nod
 |---|---|
 | **Model** | UniFi USW-Pro-Max-24 |
 | **Ports** | 16x 1GbE RJ45 + 8x 2.5GbE RJ45 + 2x 10GbE SFP+ |
-| **IP** | 192.168.10.2 (VLAN 10 — Management) |
+| **IP** | 192.168.10.2 (VLAN 1 (native) — Management) |
 | **Rack Position** | U3 |
 | **Source** | Reddit r/homelabsales |
 | **Price Paid** | $560 bundled with StarTech rack |
 
-**November 14 note:** pve-prod-02 and pve-prod-03 were physically cleaned and placed on rack shelves. Their exact rack-unit locations and physical switch-port assignments require re-verification before updating the authoritative rack-layout diagram.
+**November 14 note:** pve-prod-02 and pve-prod-03 were physically cleaned and placed on rack shelves. Their switch-port assignments were confirmed December 27 (node 02: 19, node 03: 16); exact rack-unit locations remain unverified.
 
 ---
 
@@ -334,15 +334,15 @@ The exact rack-unit positions and updated physical cable map have not been verif
 
 | Length | Route | Model | Price |
 |---|---|---|---|
-| 0.5M | UDM-SE SFP+ → Switch SFP+ Port 1 (uplink) | 10Gtek | ~$10 |
-| 1M | nas-prod-01 X710 Port 2 → Switch SFP+ Port 2 (VLAN 30 data/NFS) | Cable Matters | ~$15 |
+| 0.5M | UDM-SE SFP+ → Switch physical port 26 (SFP+ uplink) | 10Gtek | ~$10 |
+| 1M | nas-prod-01 X710 Port 2 → Switch physical port 25 (SFP+ VLAN 30 data/NFS) | Cable Matters | ~$15 |
 | 2M | nas-prod-01 X710 Port 1 → pve-prod-01 SFP+ Port 1 (storage, off-switch) | Cable Matters | ~$17 |
 
 **Notes:**
 
 - 2M cable for NAS ↔ MS-A2 link accounts for rail extension slack on RSV-L4412U sliding rails (~1.5M path + margin).
 - Storage traffic (NAS ↔ MS-A2) is intentionally kept off the LAN switch — dedicated DAC link keeps 10GbE storage bandwidth isolated.
-- The November 14 relocation of nodes 02 and 03 may have changed physical patching. Their current switch-port mapping has not been independently reverified.
+- The November 14 relocation of nodes 02 and 03 may have changed physical patching. Their current switch-port mapping was confirmed December 27 (node 02: 19, node 03: 16). Physical patch-panel paths remain unverified.
 
 ### Patch Panel & Structured Cabling
 

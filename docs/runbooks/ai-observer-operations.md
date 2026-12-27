@@ -4,7 +4,7 @@ Host: observer-prod-01 (192.168.30.17)
 Proxmox VMID: 107
 Proxmox Node: pve-prod-01
 Environment: Homelab v3
-Last Updated: 2026-12-13
+Last Updated: 2026-12-27 (F11 reconciliation; prior verification dates retained)
 Service Status: Proxmox, Unraid, Komodo and UniFi MCP integrations live-verified (84 + 26 + 40 + 55 = 205 Read / 0 Write tools); three Komodo Docker hosts remain enrolled
 Backup Status: November 14 VM 107 PBS snapshot had Verify State OK; isolated restoration to VM 900 passed OS boot and local MCP startup. Production-connected recovery remains untested; earlier Phase 4 recovery testing was deferred.
 Purpose
@@ -421,7 +421,7 @@ Source	Destination	Protocol	Port
 observer-prod-01 — 192.168.30.17	pve-prod-01 — 192.168.10.11	TCP	8006
 
 
-The observer resides on VLAN 30, while the Proxmox management interface resides on VLAN 10.
+The observer resides on VLAN 30, while the Proxmox management interface resides on Management VLAN 1 (native).
 
 A targeted UniFi firewall exception permits this connection.
 Investigation
@@ -445,7 +445,7 @@ Documented rule:
 - Destination: 192.168.10.11
 - Destination port: TCP 8006
 - Action: Allow
-Do not substitute a broad VLAN 30-to-VLAN 10 allowance.
+Do not substitute a broad VLAN 30-to-Management VLAN 1 (native) allowance.
 Authentication Errors
 If the API is reachable but authentication fails:
 1. Verify the dedicated Proxmox account exists.

@@ -1,6 +1,6 @@
 # VLAN Design — Homelab v3
 
-**Last Updated:** 2026-11-14  
+**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)  
 **Status:** Active — five configured networks across the Internal and Dmz firewall zones  
 **Enforced by:** UniFi Dream Machine Special Edition (UDM-SE)  
 **Verification:** Live UniFi Network API and Proxmox cluster inspection, November 14, 2026
@@ -102,7 +102,7 @@ The current Management network is therefore UniFi's default/untagged network, de
 
 The documentation's historical "VLAN 10" terminology should not be interpreted as proof that the management uplink is tagged with IEEE 802.1Q VLAN ID 10.
 
-Before changing terminology across all infrastructure documentation, confirm the relevant switch-port profiles and Proxmox management interface configurations.
+F11 confirmed December 27: native Management on switch ports 16, 17, 19, 20, 21, 26; all three Proxmox management IPs configured directly on VLAN-aware `vmbr0`. No VLAN 10 exists in the current UniFi network inventory.
 
 **Do not change the working VLAN configuration merely to make its tag match the subnet number.**
 
@@ -682,7 +682,7 @@ The physical bridges are VLAN-aware to support guest traffic.
 
 The Management network is currently configured as UniFi's default/untagged network rather than a separately tagged VLAN 10.
 
-The existing switch and host management traffic should be inspected before globally updating older references to VLAN 10.
+The switch native profiles and all three Proxmox bridges were verified December 27; use native/default VLAN 1 for current Management references.
 
 ### Storage Network
 
@@ -729,8 +729,7 @@ Homelab v3's VLAN architecture follows these principles:
 
 ### Network Configuration
 
-- Verify the physical switch-port profiles and host interface tagging for the default Management network.
-- Reconcile historical "VLAN 10" terminology with UniFi's actual VLAN ID 1 configuration.
+- F11 verified physical switch-port profiles and untagged host management; current-document terminology reconciled to VLAN 1.
 - Confirm the effective Trusted-to-IoT firewall behavior.
 - Review whether the Internal-to-DMZ default allowance is appropriate.
 - Verify the intended IoT-to-DMZ security policy.
@@ -741,9 +740,7 @@ Homelab v3's VLAN architecture follows these principles:
 
 ### Firewall Housekeeping
 
-- Review the `Proxmox host` UniFi address group, which currently contains only `192.168.10.11` and `192.168.10.12`.
-- Confirm whether `192.168.10.13` should be included after checking the group's consumers.
-- Identify the service requiring Management administrative port 3001.
+- F11: `Proxmox host` group now contains all three nodes; operator change verified December 27. The administrative rule description now lists all five ports. Port 3001 is documented for Uptime Kuma on pi-prod-01; live availability not retested.
 - Confirm protocol-specific restrictions on relevant traffic-matching-list policies.
 - Review any inherited or unnecessary firewall objects from Homelab v2.
 
@@ -804,7 +801,7 @@ Do not change host networking or UniFi VLAN IDs solely to make previously writte
 
 ### Documented but Not Fully Reverified
 
-- Exact physical switch-port profiles and Management uplink tagging.
+- Physical cable paths/rack placement (native profiles and Proxmox bridge configuration verified December 27).
 - Effective packet-level firewall restrictions across every network pair.
 - Current operating-system IP of dragonwilds-server.
 - Game-server external port-forward configuration.
@@ -815,10 +812,9 @@ Do not change host networking or UniFi VLAN IDs solely to make previously writte
 
 - Whether the Trusted-to-IoT traffic path is intentionally permitted.
 - Whether broader Internal-to-Dmz access is desirable.
-- Whether the old Management VLAN 10 terminology should be globally replaced after port-profile verification.
-- Whether the Proxmox address group should be expanded to include node 03.
+- F11 resolved Management terminology and Proxmox address-group membership; current design remains unchanged.
 - Whether Docker PBS port 8007 is reachable through unintended NAS interfaces.
 
 **Documentation assessment:** The primary network and firewall-zone configuration is now recorded from current live evidence. Remaining discrepancies are identified explicitly rather than assumed resolved.
 
-**Infrastructure changes performed:** None. This update documents the existing configuration only.
+**F11:** Operator updated the administrative rule description and general Proxmox address-group membership; both verified December 27. No VLAN, switch-profile or other firewall-policy changes performed.

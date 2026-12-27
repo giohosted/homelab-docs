@@ -4,7 +4,7 @@ Host: observer-prod-01 (192.168.30.17)
 Proxmox Host: pve-prod-01 (192.168.10.11)
 Proxmox VMID: 107
 Status: Active — Proxmox, Unraid, Komodo and UniFi integrations verified end-to-end
-Last Updated: 2026-12-13
+Last Updated: 2026-12-27 (F11 reconciliation; prior verification dates retained)
 Overview
 AI Observer provides controlled access to Homelab v3 infrastructure from AI assistants, initially ChatGPT, through Model Context Protocol (MCP).
 
@@ -624,7 +624,7 @@ The four .service files are inert copies of installed units (User=tunnel-client,
 Git covers definitions, not secrets or an executable restoration: the four MCP .env files, /etc/tunnel-client*/openai-runtime.key, Proxmox/Unraid authorization files, live /etc/tunnel-client*/config.yaml, /opt/tunnel-client/ binaries, the UniFi restricted runtime permissions, and valid API identities must be recovered or reestablished separately. Do not use the examples unchanged, accidentally expose credentials, or enable duplicated production tunnel identities. See runbooks/ai-observer-operations.md Section 18 for the as-yet-untested rebuild workflow.
 Network and Firewall
 Proxmox API Access
-The observer resides on VLAN 30, while Proxmox management resides on VLAN 10.
+The observer resides on VLAN 30, while Proxmox management resides on Management VLAN 1 (native).
 
 The default Services-to-Management policy denies this traffic.
 
@@ -639,7 +639,7 @@ Return traffic	Automatically allowed
 Position	Above Block Services to Mgmt
 
 
-This exception does not provide unrestricted access from VLAN 30 to VLAN 10.
+This exception does not provide unrestricted access from VLAN 30 to Management VLAN 1 (native).
 
 A connectivity test originally timed out before the rule was created. After the rule was implemented, the Proxmox API responded with HTTP 401 to an unauthenticated request, proving network reachability.
 

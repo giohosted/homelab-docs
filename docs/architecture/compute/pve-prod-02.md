@@ -2,7 +2,7 @@
 
 **Role:** Secondary compute node hosting `immich-prod-01` (VM 105)  
 **Status:** Active — replacement hardware deployed November 13, 2026  
-**Last Updated:** 2026-11-13
+**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)
 
 ---
 
@@ -40,10 +40,10 @@
 |-------|-------|
 | **Hostname (FQDN)** | `pve-prod-02.local` |
 | **IP** | `192.168.10.12/24` |
-| **VLAN** | 10 — Management, untagged on `vmbr0` |
+| **VLAN** | 1 — Management (native/default), untagged on `vmbr0` |
 | **Gateway** | `192.168.10.1` |
 | **DNS** | `192.168.10.1`; search domain `local` (live-verified) |
-| **Switch** | USW-Pro-Max-24; operator reports `Trunk All` port profile |
+| **Switch** | USW-Pro-Max-24 port 19; Trunk - All VLANs, native Management (verified December 27) |
 | **Link** | Built-in 1 GbE interface |
 
 ### Network Interfaces

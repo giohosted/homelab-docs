@@ -2,7 +2,7 @@
 
 **Enforced at:** UniFi Dream Machine SE (UDM-SE)  
 **Firewall architecture:** UniFi zone-based firewall with user-defined allow/block policies and system-defined fallback policies  
-**Last Updated:** 2026-11-14  
+**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)  
 **Verification:** Live read-only UniFi Network API inspection, supplemented by Proxmox cluster and existing service documentation
 
 ---
@@ -63,7 +63,7 @@ The current Management network is therefore UniFi's default network using VLAN I
 
 This is a documentation terminology discrepancy, **not an instruction to change VLAN tagging**.
 
-Before standardizing terminology across hardware and networking documents, verify that current switch-port profiles and Proxmox bridge management traffic match the untagged/default-network design.
+F11 verified December 27: Proxmox management IPs reside directly on VLAN-aware `vmbr0`; Port Manager confirms native Management on all three Proxmox trunks, NAS management and Pi access ports. No VLAN 10 is configured; use native/default VLAN 1 in current documentation.
 
 The network's IP subnet remains `192.168.10.0/24` regardless of this naming discrepancy.
 
@@ -351,11 +351,9 @@ The live `MGMT_ADMIN_PORTS` traffic-matching list contains:
 | 443 | HTTPS administration | Included in live group |
 | 8006 | Proxmox web UI/API | Included in live group |
 | 8090 | Beszel hub UI | Included in live group |
-| 3001 | Previously added administrative/service port; exact current application use not established | Included in live group |
+| 3001 | Uptime Kuma web UI on pi-prod-01 (documented; availability not retested) | Included in live group |
 
-The older firewall rule description lists only ports 22, 443, and 8006.
-
-**The live port group contains five entries**, so the description is stale.
+The former description listed only ports 22, 443, and 8006. On December 27 the operator corrected it to list all five ports; verified through the live UniFi policy API. No port membership or policy scope was changed.
 
 The actual trusted-access policy references this group.
 
@@ -363,9 +361,7 @@ The API response does not explicitly narrow the rule to TCP. Do not assume port-
 
 ### Security Review
 
-Port 3001 deserves a separate review to confirm:
-
-- Which service requires it.
+Port 3001 is documented for Uptime Kuma at `http://192.168.10.20:3001` (see `services/monitoring/uptime-kuma.md`). A separate least-privilege review may confirm:
 - Whether broad Trusted-to-Management access is necessary.
 - Whether a narrower destination-specific rule would be preferable.
 - Whether the service is still active.
@@ -374,33 +370,15 @@ Do not remove or alter the port without identifying the dependent service.
 
 ---
 
-## Proxmox Host Address Group — Inventory Discrepancy
+## Proxmox Host Address Group — F11 Reconciliation
 
-The live UniFi traffic-matching list named `Proxmox host` contains:
+The live UniFi traffic-matching list named `Proxmox host` now contains:
 
 - `192.168.10.11` — pve-prod-01.
 - `192.168.10.12` — pve-prod-02.
-
-It does **not** contain:
-
 - `192.168.10.13` — pve-prod-03.
 
-The group was created before the three-node architecture was complete.
-
-**November 14 finding:** The group is stale as an inventory of the current Proxmox hosts.
-
-However, no returned firewall policy referenced this particular traffic-matching-list ID during the live policy inspection.
-
-Therefore, the missing third IP is a documentation/configuration housekeeping issue, **not evidence of an active connectivity failure or a missing firewall allow rule**.
-
-Before modifying the group:
-
-1. Confirm whether other UniFi configuration objects reference it.
-2. Determine whether its name is intended to mean all Proxmox hosts.
-3. Review potential consequences of adding another management destination.
-4. Update it only after confirming the intended scope.
-
-No modification was performed.
+Node 03 was missing in November. The operator added it December 27; the live group was re-read and confirmed. None of the 92 returned firewall policies referenced this group, and the ACL list was empty during the review. Other object types were not exhaustively checked. The separate `pve-prod-01` address group used by the AI Observer API rule remains unchanged, restricting the destination to node 01 on TCP 8006. No connectivity failure or widened active policy was demonstrated.
 
 ---
 
@@ -653,7 +631,7 @@ The AI Observer remains limited by its dedicated Proxmox API permissions even th
 - General Services-to-Management access is blocked by an enabled user-defined policy.
 - AI Observer access uses a dedicated host-specific source, destination, and TCP port.
 - Beszel access uses the Services network, a Raspberry Pi address group, and port 45876.
-- The `Proxmox host` address group still has only nodes 01 and 02.
+- The `Proxmox host` address group contains all three nodes (F11, December 27).
 - The Management network's actual UniFi VLAN ID is 1, despite historical references to "VLAN 10" in documentation.
 - The default Internal-to-Internal system policy is allow, so explicitly defined deny policies are important.
 
@@ -756,8 +734,8 @@ These exceptions do not override the general deny policy for other Services-to-M
 - Confirm actual Trusted-to-IoT connectivity and determine whether a new deny rule is needed to meet the intended isolation policy.
 - Confirm whether the broad Internal-to-DMZ allowance is appropriate for the Game Servers network.
 - Review TCP/UDP protocol scoping on the Trusted administrative and Beszel port-group rules.
-- Identify the application requiring management port 3001 and determine whether it still needs broad access.
-- Check whether the `Proxmox host` address group should include `192.168.10.13`; confirm references before changing it.
+- Uptime Kuma is the documented dependency on port 3001; confirm current service availability and review whether it still needs broad access if tightening the rule.
+- F11 completed: node 03 added to `Proxmox host` and verified; no returned firewall policy refers to that group.
 - Verify the actual IoT DNS interception behavior.
 - Check the active host and application IP addressing of `dragonwilds-server`.
 - Review current game-server port forwards separately from the zone firewall list.
@@ -771,10 +749,10 @@ The following related documents should reflect the live findings where appropria
 
 - `architecture/network/ip-addresses.md` — Management VLAN ID discrepancy; verified Game Servers subnet and gateway.
 - `architecture/network/vlan-design.md` — Management default-network VLAN ID, DMZ zone assignment, firewall fallback behavior, and verified DHCP/DNS design.
-- `architecture/hardware/inventory.md` — Clarify Management VLAN terminology if the physical network review confirms the default/untagged configuration.
-- `architecture/compute/pve-prod-01.md` — Clarify Management network VLAN terminology if needed.
-- `architecture/compute/pve-prod-02.md` — Clarify Management network VLAN terminology if needed.
-- `architecture/compute/pve-prod-03.md` — Clarify Management network VLAN terminology if needed.
+- `architecture/hardware/inventory.md` — F11 reconciled Management VLAN terminology and physical port assignments.
+- `architecture/compute/pve-prod-01.md` — F11 reconciled Management VLAN terminology and verified native switch port.
+- `architecture/compute/pve-prod-02.md` — F11 reconciled Management VLAN terminology and verified native switch port.
+- `architecture/compute/pve-prod-03.md` — F11 reconciled Management VLAN terminology and verified native switch port.
 - `services/monitoring/beszel.md` — Only update the firewall description if a protocol or scope change is subsequently confirmed.
 
 These are documentation reconciliation items, not authorization to reconfigure the network.
@@ -819,9 +797,9 @@ These are documentation reconciliation items, not authorization to reconfigure t
 - Game Servers application IP and port-forward configuration.
 - IoT DNS interception and NAT behavior.
 - Actual PBS host-interface exposure.
-- Port 3001's service dependency.
-- Physical switch-port tagging and Management VLAN terminology.
+- Uptime Kuma port 3001 availability and potential narrower destination scope (documented dependency identified).
+- F11 verified native VLAN 1 and current switch-port profiles; no network reconfiguration required.
 
-**Changes performed:** Documentation review only. No UniFi, Proxmox, DNS, firewall, or network configuration was modified.
+**F11 changes performed December 27:** operator corrected the administrative rule description and added node 03 to the general Proxmox address group; both verified via live UniFi. No other rule, port group, network or VLAN changes were performed. Historical November verification table is retained above.
 
 The network should not be considered fully security-audited solely because its firewall policies were retrieved successfully.

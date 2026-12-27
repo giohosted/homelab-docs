@@ -2,7 +2,7 @@
 
 **Role:** Third compute and quorum member; hosts secondary AdGuard DNS (`dns-prod-02`, CT 102) and Authentik (`auth-prod-01`, VM 104)  
 **Status:** Active — added to Homelab v3 in November 2026  
-**Last Updated:** 2026-12-04
+**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)
 
 ---
 
@@ -36,7 +36,7 @@ The hardware maintenance was followed by live Proxmox health checks confirming:
 - Shared NFS ISO and PBS storage available.
 - NUT client functional after the reboot.
 
-The exact rack-unit placement and current switch-port connection have not been independently documented following the physical relocation.
+The current switch port was confirmed as port 16 on December 27; exact rack-unit placement remains unverified.
 
 **Firmware verification remains open.** The earlier documented BIOS was M2WKT61A. Although a newer firmware package was reviewed before maintenance, successful installation of M2WKT65A has not been confirmed by a post-maintenance BIOS version readback.
 
@@ -69,10 +69,11 @@ The exact rack-unit placement and current switch-port connection have not been i
 |---|---|
 | **Hostname (FQDN)** | `pve-prod-03.local` |
 | **IP** | `192.168.10.13/24` |
-| **VLAN** | 10 — Management, untagged on bridge |
+| **VLAN** | 1 — Management (native/default), untagged on bridge |
 | **Gateway** | `192.168.10.1` |
 | **DNS** | `192.168.10.1`, search domain `local` (previously live-verified) |
 | **Physical NIC** | `nic0`, 1 GbE |
+| **Switch port** | USW-Pro-Max-24 port 16, Trunk - All VLANs, native Management (verified December 27) |
 | **Bridge** | `vmbr0`, VLAN-aware, allowed VLAN IDs `2-4094` |
 
 ### Network Interfaces
@@ -504,7 +505,7 @@ This distribution supports administrative flexibility and planned maintenance bu
 - Confirmed CT 102 was running.
 - Verified NUT monitoring remained active and responsive.
 
-The exact rack location and current switch-port assignment remain to be reverified and reflected in `architecture/hardware/rack-layout.md`.
+Switch port 16 was reverified December 27 and is reflected in `architecture/hardware/rack-layout.md`; exact rack location remains unverified.
 
 The BIOS version has not been independently read back after this maintenance.
 
@@ -556,7 +557,7 @@ No changes to Authentik database contents, credentials, providers, Traefik routi
 
 - Confirm the currently installed Lenovo BIOS version after the physical maintenance.
 - Independently test boot from each SSD if redundant-boot recovery assurance is required.
-- Re-check the physical switch port and exact rack-unit placement.
+- Re-check exact rack-unit placement; switch port 16 verified December 27.
 - Verify an isolated restore of CT 102 as part of the backup recovery test plan.
 - Verify an isolated restore of VM 104.
 - Confirm scheduled backups continue to run successfully for both node 03 guests.

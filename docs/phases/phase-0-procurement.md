@@ -2,6 +2,8 @@
 
 **Status:** Completed **Started:** 2026-02-21 **Completed:** 2026-03-10
 
+> **F11 reconciliation — December 27, 2026:** This phase is a historical implementation record. References to Management as VLAN 10 are superseded for current operations: UniFi Management is native/default VLAN 1 on `192.168.10.0/24`; no VLAN 10 is currently configured (operator confirmation, live network API and switch-port/Proxmox bridge verification). See `architecture/network/vlan-design.md` and `architecture/network/firewall-rules.md`. No historical network change date is inferred.
+
 ---
 
 ## Objective

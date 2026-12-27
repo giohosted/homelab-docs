@@ -1,12 +1,14 @@
 # IP Address
 
-**Last updated:** 2026-11-14
+**Last updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)
 
 ---
 
-## VLAN 10 — Management (192.168.10.0/24)
+## VLAN 1 (native) — Management (192.168.10.0/24)
 
 Strictly for infrastructure control plane interfaces — devices you administer, not services you consume.
+
+**F11 (December 27):** Management is UniFi default/native VLAN 1. Proxmox management IPs are on untagged `vmbr0`; switch ports 16, 17, 19, 20 and 21 use native Management. See `architecture/hardware/rack-layout.md` for the verified port map.
 
 | Device | IP | Interface | Notes |
 |---|---|---|---|
@@ -21,7 +23,7 @@ Strictly for infrastructure control plane interfaces — devices you administer,
 | 192.168.10.30–.49 | — | — | Reserved — future expansion / IPMI / OOB |
 | 192.168.10.100+ | — | — | DHCP pool if needed |
 
-> **Note:** VLAN 10 outbound reach to all VLANs requires **Auto Allow Return Traffic** enabled on the Allow Management to All firewall rule — without it, return packets to VLAN 10 hosts are dropped. See `firewall-rules.md`.
+> **Note:** VLAN 1 (native) outbound reach to all VLANs requires **Auto Allow Return Traffic** enabled on the Allow Management to All firewall rule — without it, return packets to VLAN 1 (native) hosts are dropped. See `firewall-rules.md`.
 
 ### Proxmox Cluster
 
@@ -186,9 +188,9 @@ See:
 - **Onboard 2.5GbE at 192.168.10.10:** Management interface (Unraid UI); Docker PBS Host networking may also expose TCP 8007 here, pending access verification.
 - **X710 Port 2 at 192.168.30.16:** Data plane (NFS, Plex, Docker PBS TCP 8007).
 
-Services on VLAN 30 mount NFS from `192.168.30.16` without crossing into VLAN 10. Proxmox hosts also connect to the local Unraid PBS Docker service on `192.168.30.16:8007`; this backup traffic no longer traverses an NFS mount inside PBS.
+Services on VLAN 30 mount NFS from `192.168.30.16` without crossing into VLAN 1 (native). Proxmox hosts also connect to the local Unraid PBS Docker service on `192.168.30.16:8007`; this backup traffic no longer traverses an NFS mount inside PBS.
 
-The firewall denies general VLAN 30 → VLAN 10 access. Narrow, explicitly documented exceptions — such as the AI Observer's access to the Proxmox API — are permitted without opening the entire management network.
+The firewall denies general VLAN 30 → VLAN 1 (native) access. Narrow, explicitly documented exceptions — such as the AI Observer's access to the Proxmox API — are permitted without opening the entire management network.
 
 The AI Observer exception does not grant access to the Unraid management UI.
 
@@ -345,7 +347,7 @@ No network addressing changes or UniFi firewall-rule modifications were performe
 
 ## Open Verification Items
 
-- Confirm the current physical switch-port connections for pve-prod-02 and pve-prod-03 following the November 14 rack maintenance.
+- Physical switch-port connections verified December 27: pve-prod-02 port 19; pve-prod-03 port 16. Patch-panel paths remain unverified.
 - Confirm the full VLAN 50 subnet, gateway, VM addressing, and firewall configuration.
 - Independently verify whether Docker PBS TCP 8007 is exposed on the NAS management interface as well as the intended data interface.
 - Review historical or reserved IP addresses against current DHCP reservations and network occupancy before reassigning them.

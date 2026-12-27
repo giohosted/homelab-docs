@@ -4,7 +4,7 @@
 **OS:** Unraid 7.3.4 (live-verified November 14, 2026)  
 **Chassis:** Rosewill RSV-L4412U (4U, 12-bay)  
 **Role:** Primary NAS, bulk media storage, ZFS-backed critical data, Plex, Proxmox Backup Server, and UPS/NUT server  
-**Last Updated:** 2026-12-13
+**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)
 
 **Verification status:** Network interfaces, Unraid version, array disk status, Docker container state, shares, Proxmox NFS storage access, and PBS storage connectivity were checked through read-only integrations on November 14. Historical incident investigations and implementation details are retained with their original verification dates. December 13 F06 readback verified native ZFS pool health, the initial scrub, persistent scrub scheduling, dataset properties, ZnapZend startup configuration and the first manual photos snapshot. Unattended scrub and snapshot execution, retention over time, and ZnapZend startup after reboot remain unverified. NUT and PBS maintenance verification are outside this F06 update; see their respective sections for dated evidence.
 
@@ -88,7 +88,7 @@ Earlier documentation referred to this network as **VLAN 10**.
 
 Live UniFi inspection on November 14 reported that the Management network is actually UniFi's **default network, VLAN ID 1**, using untagged management traffic.
 
-This is a documentation terminology correction, not a network configuration change.
+This is a documentation terminology correction, not a network configuration change. F11 verified switch port 20 (Mgmt - Only, native Management VLAN 1) for the NAS management interface and switch physical port 25 (Services Access, native VLAN 30) for the NAS data interface on December 27.
 
 The NAS interface remains:
 
