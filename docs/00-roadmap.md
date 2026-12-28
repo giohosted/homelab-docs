@@ -3,7 +3,7 @@
 **Version:** 8.0  
 **Owner:** Gio  
 **Status:** Operational — hardening in progress; AI-powered audit and observer enhancements planned  
-**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)  
+**Last Updated:** 2026-12-27 (F11 reconciliation and F12 Plex backup validation; prior verification dates retained)  
 **Scope:** Current architecture, remaining operational work, AI Observer evolution, and future learning initiatives
 
 ---
@@ -109,7 +109,7 @@ The AI Observer has a targeted exception from `192.168.30.17` to `192.168.10.11:
 - **PBS:** `proxmox-backup-server` Docker container on Unraid, intended Services endpoint `192.168.30.16:8007`, direct-ZFS datastore `/mnt/zfs-mirror/backups/pbs`; former PBS VM 103 destroyed.
 - **Cluster backup job:** Enabled, daily 02:00, snapshot mode, all seven current guests selected; stale exclusion for retired VM 103 remains. November 14 scheduled backups succeeded across nodes 01/02/03, and Authentik's post-migration manual backup succeeded.
 - **Recovery assurance:** Prior targeted PBS integrity and file-level restore checks passed, but a full isolated VM/CT restore is not verified. PBS prune/GC/verify execution and notification delivery need separate confirmation.
-- **Docker file backups:** Established nightly rsync of `/opt/appdata` and `/opt/stacks` from participating Docker VMs, distinct from PBS. Versioned off-host recovery and complete Plex appdata backup remain outstanding in Phase 5.
+- **Docker file backups:** Established nightly rsync of `/opt/appdata` and `/opt/stacks` from participating Docker VMs, distinct from PBS. Dedicated Plex backup is operational (F12: daily compressed archives to direct ZFS, checksum checks, 14-day rotation and latest heartbeat verified); full Plex restoration and versioned off-host recovery remain outstanding.
 
 **Do not describe the original PBS NFS/`shfs`/FUSE datastore path as current.** It belongs to the retired VM-based design.
 
@@ -188,7 +188,7 @@ The original Phase 5 record identifies Waves 1–6 as implemented, including:
 | PBS alerting | Warning/error matcher documented | Verified notification delivery on a safe test event |
 | PBS Docker boot dependency | Mount-order behavior not fully tested | Confirm datastore available before service startup |
 | AI Observer recovery | Configuration tracked in part in Git; secrets/tunnel runtime files protected separately | Fresh backup covers all four integrations; credential recovery plan; safe restart/reconnect verification |
-| Plex full-appdata backup | Not verified implemented; built-in DB backup is not full protection | Consistent full-appdata archive, schedule, monitoring, and test restore |
+| Plex full-appdata backup | Operational; F12 verified daily archives/checksums, rotation and latest Healthchecks heartbeat; custom script retained instead of Appdata.Backup | Controlled full application restore; independent/off-NAS protection remains open |
 | Synology ABB versioning | Original Phase 5 Wave 8 item remains open | Verified off-NAS versioned copies, retention, and sample restore |
 | ZFS maintenance (F06) | Monthly scrub configured; initial manual scrub passed; ZnapZend photos-only policy restored and manual snapshot verified December 13 | First scheduled scrub, unattended snapshots, retention/pruning, daemon startup after reboot, and sample recovery verified |
 | Power-loss behavior | NUT clients responding; complete sequencing untested | Reviewed UPS maintenance test, physical outlet mapping, guest-before-host/NAS-last behavior |
@@ -623,9 +623,10 @@ The PBS Proxmox storage ID `pbs-prod-01` is retained for compatibility even thou
 | November 2026 | Four MCP integrations plus Komodo coverage of three Docker hosts | **Implemented and end-to-end verified** at the defined read-only tool boundary |
 | November 14, 2026 | Unified roadmap revised for a one-time AI enhancement audit and future observer phases A/B/C | **Roadmap updated; new audit/extension phases are not yet implemented** |
 | December 4, 2026 | pve-prod-03 RAM increased from 24 GB to 48 GB; cluster installed RAM increased to 128 GB | **Implemented and verified** at the Proxmox host recognition/online boundary |
+| December 27, 2026 | F12 — verified dedicated custom Plex backup; declined migration to community Appdata.Backup plugin | **Backup execution verified; restore testing remains open** |
 
 **Roadmap maintenance rule:** Update this file when project goals, milestone status, or architectural direction changes. Record detailed implementation procedures and verified service settings in their existing dedicated documents. The roadmap is a plan, not proof that a future capability is already deployed.
 
 ---
 
-_Homelab v3.0 Master Roadmap | v8.0 | Current plan, verified architecture, and AI-assisted evolution | 2026-12-04_
+_Homelab v3.0 Master Roadmap | v8.0 | Current plan, verified architecture, and AI-assisted evolution | 2026-12-27_

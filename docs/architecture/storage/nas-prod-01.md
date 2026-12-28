@@ -4,9 +4,9 @@
 **OS:** Unraid 7.3.4 (live-verified November 14, 2026)  
 **Chassis:** Rosewill RSV-L4412U (4U, 12-bay)  
 **Role:** Primary NAS, bulk media storage, ZFS-backed critical data, Plex, Proxmox Backup Server, and UPS/NUT server  
-**Last Updated:** 2026-12-27 (F11 reconciliation; prior verification dates retained)
+**Last Updated:** 2026-12-27 (F11 reconciliation and F12 Plex backup validation; prior verification dates retained)
 
-**Verification status:** Network interfaces, Unraid version, array disk status, Docker container state, shares, Proxmox NFS storage access, and PBS storage connectivity were checked through read-only integrations on November 14. Historical incident investigations and implementation details are retained with their original verification dates. December 13 F06 readback verified native ZFS pool health, the initial scrub, persistent scrub scheduling, dataset properties, ZnapZend startup configuration and the first manual photos snapshot. Unattended scrub and snapshot execution, retention over time, and ZnapZend startup after reboot remain unverified. NUT and PBS maintenance verification are outside this F06 update; see their respective sections for dated evidence.
+**Verification status:** Network interfaces, Unraid version, array disk status, Docker container state, shares, Proxmox NFS storage access, and PBS storage connectivity were checked through read-only integrations on November 14. Historical incident investigations and implementation details are retained with their original verification dates. December 13 F06 readback verified native ZFS pool health, the initial scrub, persistent scrub scheduling, dataset properties, ZnapZend startup configuration and the first manual photos snapshot. Unattended scrub and snapshot execution, retention over time, and ZnapZend startup after reboot remain unverified. NUT and PBS maintenance verification are outside the F06 update; see their respective sections for dated evidence. F12 (December 27) verified the dedicated Plex backup's cron, recent successful archives/checksums, retention and latest Healthchecks heartbeat; full application recovery remains untested.
 
 ---
 
@@ -1140,6 +1140,10 @@ The November 14 Docker API verified that Plex was running but did not independen
 Those details remain based on the established service documentation.
 
 See `services/media/plex.md`.
+
+### Plex Full-Appdata Backup (F12 — December 27, 2026)
+
+Plex's dedicated backup runs daily at 06:00 via `/boot/config/custom/backup-plex.sh` and persistent Dynamix cron file `/boot/config/plugins/dynamix/plex-backup.cron`. Compressed archives and checksum sidecars are stored directly under `/mnt/zfs-mirror/backups/plex`, separate from PBS. Daily rotation preserves approximately 14 days; the December 27 directory listing totaled 85 GiB, including log and sidecars. Latest execution and Healthchecks.io heartbeat were verified; see the service documentation and backup runbooks. This is a same-NAS copy, not independent off-NAS recovery protection. F12 retains the custom script instead of installing Appdata.Backup. Full application recovery remains unverified.
 
 ### Beszel Agent
 

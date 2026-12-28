@@ -3,7 +3,7 @@
 **Host:** nas-prod-01  
 **Container name:** plex  
 **Status:** Running  
-**Last Updated:** 2026-10-26
+**Last Updated:** 2026-12-27 (F12 backup validation)
 
 ---
 
@@ -92,7 +92,7 @@ Configured in Settings → Scheduled Tasks.
 
 Plex's built-in database backup runs every three days during the maintenance window. Backups are stored in the default database directory under `/mnt/user/appdata/plex`.
 
-This mechanism is separate from the planned dedicated full-appdata backup in Phase 5 Wave 8.
+This mechanism is separate from the operational dedicated full-appdata backup described below.
 
 ---
 
@@ -167,26 +167,29 @@ The observed backups were created at approximately 04:03–04:04.
 
 Backup file creation has been verified. Database integrity testing and an actual restore test have not yet been performed. The configured backup retention policy has not been independently verified.
 
-### Dedicated Full-Appdata Backup — Pending (Phase 5 Wave 8) ⬜
+### Dedicated Full-Appdata Backup — Operational ✅
 
-A dedicated backup of Plex's complete persistent appdata is planned but has not been implemented.
+| Setting | Current configuration |
+|---|---|
+| Host / container | `nas-prod-01` / `plex` |
+| Persistent script | `/boot/config/custom/backup-plex.sh` |
+| Source | `/mnt/user/appdata/plex` (persistent appdata, not media library) |
+| Destination | `/mnt/zfs-mirror/backups/plex` (direct ZFS path) |
+| Schedule | Daily at 06:00 local time (`0 6 * * *`) |
+| Persistent cron file | `/boot/config/plugins/dynamix/plex-backup.cron` |
+| Archive format | `plex-<UTC timestamp>-<PID>.tar.zst` plus `.sha256` sidecar |
+| Retention | Approximately 14 days, daily rotation |
+| Backup log | `/mnt/zfs-mirror/backups/plex/backup.log` |
+| Cron output | `/var/log/plex-backup-cron.log` |
+| External monitoring | Healthchecks.io `backup-plex-nas-prod-01`; daily at 06:00, 1-hour grace |
 
-Original design intent:
+The custom job uses the stop–backup–restart approach to protect application consistency. The exact failure trap was not re-read in this validation. Keep Healthchecks ping URLs private.
 
-- Use a custom backup script on `nas-prod-01`.
-    
-- Stop the Plex container before backing up persistent appdata to avoid copying an actively changing database.
-    
-- Back up `/mnt/user/appdata/plex` to the NAS `backups` share.
-    
-- Restart Plex after the backup, including when a backup operation fails.
-    
-- Use an exit trap or equivalent cleanup mechanism to protect against leaving Plex stopped.
-    
-- Add scheduled execution, retention, logging, backup verification, and a documented restore procedure.
-    
+December 27 F12 readback verified the persistent daily cron, six consecutive successful runs (December 22–27), approximately 6.0–6.1 GiB archives with SHA-256 sidecars, successful checksum checks and rotation of archives 14 days old. The latest job ran 06:00:01–06:11:43 CST; Healthchecks.io `backup-plex-nas-prod-01` was green with duration 11m 41s, daily 06:00 schedule and one-hour grace. The plugin directory search did not identify Appdata.Backup. This verifies backup execution, archive checks, retention behavior and the latest heartbeat, not full Plex restoration or failure-path behavior.
 
-The originally documented destination was `/mnt/user/backups/plex/db/`. The final destination layout, backup format, schedule, and retention policy will be determined during implementation.
+**F12 decision (2026-12-27):** Retain the existing custom Plex backup script instead of installing or migrating to Appdata.Backup. The existing job meets the current scheduling, retention, integrity and external monitoring needs. Revisit the plugin if the number of NAS-hosted containers or recovery requirements materially increases. No infrastructure changes were made for F12.
+
+### Historical pre-implementation investigation — October 26, 2026
 
 **Investigation completed 2026-10-26:**
 
@@ -214,9 +217,28 @@ These findings, together with the unfinished Phase 5 Wave 8 plan, indicate that 
 
 Available ZFS capacity is sufficient to consider a dedicated backup solution, subject to the retention policy selected during implementation.
 
-**Decision:** Prefer a custom backup script instead of the existing Unraid Appdata Backup plugin. Implementation remains deferred to Phase 5 Wave 8.
+These findings describe the October state and are superseded by the December 27 readback. The original `/mnt/user/backups/plex/db/` destination is not the current archive destination.
 
-See `runbooks/backup-schedule.md`, `runbooks/backup-restore.md`, and `phases/phase-5-hardening.md`.
+### Recovery and monitoring
+
+On `nas-prod-01`, inspect backups and scheduling without launching another job:
+
+```bash
+ls -lht /mnt/zfs-mirror/backups/plex | head -20
+tail -50 /mnt/zfs-mirror/backups/plex/backup.log
+cat /boot/config/plugins/dynamix/plex-backup.cron
+```
+
+To verify a selected archive, use its companion checksum from the backup directory (substitute the intended recovery point when the example has rotated out):
+
+```bash
+cd /mnt/zfs-mirror/backups/plex
+sha256sum -c plex-20261227T120001Z-2201209.tar.zst.sha256
+```
+
+Correlate the `backup-plex-nas-prod-01` Healthchecks heartbeat with the host log. This is an archive-integrity check, not a full application recovery test.
+
+Full application recovery and failure-path testing remain outstanding. This copy is stored on the same NAS, not an independent off-NAS backup. See `runbooks/backup-schedule.md`, `runbooks/backup-restore.md`, and `phases/phase-5-hardening.md`.
 
 ---
 
@@ -226,7 +248,7 @@ See `runbooks/backup-schedule.md`, `runbooks/backup-restore.md`, and `phases/pha
 |---|---|
 |DB restore permissions error|Extracted files owned by root — Plex runs as 2000:2000. Fixed with `chown -R 2000:2000` on restored files|
 |Plex container media path after NFS restructure|Path updated from `/mnt/user` to `/mnt/user/data` after single `data` share was created in Wave 2|
-|Dedicated Plex backup incorrectly documented as implemented|Investigation on 2026-10-26 found no configured script or expected destination. Corrected documentation; implementation remains pending Phase 5 Wave 8|
+|Dedicated Plex backup incorrectly documented as implemented|Investigation on 2026-10-26 found no configured script or expected destination. Corrected historical documentation; superseded by verified operational custom backup on 2026-12-27 (F12)|
 
 ---
 

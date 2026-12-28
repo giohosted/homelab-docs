@@ -1,7 +1,7 @@
 # Backup Schedule
 
-**Last Updated:** 2026-12-13  
-**Status:** Docker PBS active. November 14 scheduled backups completed on all three nodes; VM 104 manual backup passed after migration. The November 14 AI Observer VM 107 snapshot had PBS Verify State **OK** and passed an **isolated full-VM restore and local service startup test**. Other guest restores, full network cutover, and PBS maintenance-job execution remain unverified. F06 (December 13): native monthly ZFS scrub configured and initial manual scrub passed; photos-only ZnapZend policy restored and first manual snapshot verified. Unattended scrub/snapshot execution and retention remain pending.
+**Last Updated:** 2026-12-27 (F12 Plex backup validation)  
+**Status:** Docker PBS active. November 14 scheduled backups completed on all three nodes; VM 104 manual backup passed after migration. The November 14 AI Observer VM 107 snapshot had PBS Verify State **OK** and passed an **isolated full-VM restore and local service startup test**. Other guest restores, full network cutover, and PBS maintenance-job execution remain unverified. F06 (December 13): native monthly ZFS scrub configured and initial manual scrub passed; photos-only ZnapZend policy restored and first manual snapshot verified. Unattended scrub/snapshot execution and retention remain pending. F12 verified dedicated Plex backup scheduling, archives, checksum checks, retention and latest heartbeat; full Plex restore pending.
 
 Reference document for backup jobs across Homelab v3. Lists what is configured, when jobs run, where backups are stored, and how their success is verified.
 
@@ -20,7 +20,7 @@ Reference document for backup jobs across Homelab v3. Lists what is configured, 
 | Every 3 days, ~04:03 | Plex built-in DB backup | Plex library and blobs databases | `/mnt/user/appdata/plex` | nas-prod-01 | Last verified 2026-10-26 |
 | 04:00 Saturday | PBS — Garbage Collection | nas-backups datastore | — | nas-prod-01 (PBS Docker) | Configured on new PBS; successful scheduled execution not yet verified |
 | 05:00 Saturday | PBS — Verify | nas-backups datastore | — | nas-prod-01 (PBS Docker) | Configured on new PBS; successful scheduled execution not yet verified |
-| TBD — Wave 8 | Dedicated Plex full-appdata backup | `/mnt/user/appdata/plex` | NAS `backups` share — final path TBD | nas-prod-01 | Not implemented |
+| 06:00 daily | Dedicated Plex full-appdata backup | `/mnt/user/appdata/plex` | `/mnt/zfs-mirror/backups/plex` (direct ZFS) | nas-prod-01 | Operational; December 27 archives/checksums/rotation and Healthchecks heartbeat verified; full restore pending |
 | Daily (ZnapZend-managed interval) | Local ZFS snapshots | `zfs-mirror/photos` | Same dataset/pool (local snapshots, not a separate copy) | nas-prod-01 | Enabled; manual snapshot verified December 13; automatic runs and actual retention not yet observed |
 | Monthly, 15th at 12:00 | Native ZFS scrub (integrity maintenance, not a backup) | `zfs-mirror` | — | nas-prod-01 | Active and persistent cron verified; initial manual scrub passed December 13; first scheduled completion pending |
 | TBD — Wave 8 | Synology ABB | nas-prod-01 `backups` share | Synology NAS | Synology | Not implemented |
@@ -29,7 +29,7 @@ Reference document for backup jobs across Homelab v3. Lists what is configured, 
 
 **Authentik:** `auth-prod-01` (VM 104) now runs on `pve-prod-03`. Its November 14 scheduled backup succeeded on the former host before migration, and a fresh manual snapshot backup succeeded from node 03 at 14:09:45 CST. The first scheduled backup from its new host remains to be observed.
 
-The dedicated Plex full-appdata backup and Synology ABB remain planned work, not confirmed operational backup systems.
+The dedicated Plex full-appdata backup is operational as verified December 27. Synology ABB remains planned.
 
 ---
 
@@ -42,7 +42,7 @@ Jobs are sequenced intentionally:
 3. **04:00–06:00 — Plex maintenance** includes the built-in database backup every three days.
 4. **04:00 Saturday — PBS GC** is scheduled after the regular backup window.
 5. **05:00 Saturday — PBS Verify** is scheduled after GC.
-6. **Dedicated Plex backup (Wave 8)** — schedule TBD; must account for Plex maintenance, any service interruption, and other NAS backup jobs.
+6. **06:00 daily — dedicated Plex backup** runs after the documented maintenance window; stop–backup–restart may interrupt Plex. Check for overlaps with other NAS jobs.
 7. **Synology ABB (Wave 8)** — intended to run after source backups complete so it captures consistent recovery data.
 8. **ZFS scrub** — 15th of each month at noon, outside the usual overnight backup window and separated from the first-of-month array parity check. ZnapZend manages its own daily photos snapshot interval; exact unattended execution time has not been verified.
 
@@ -610,7 +610,7 @@ The raw Healthchecks ping URLs are not reproduced here because they contain cred
 
 Retain those URLs securely in the service configuration and a suitable credential manager rather than embedding them in general documentation.
 
-**Verification:** The current heartbeat states have not been independently checked during this documentation update.
+**Verification (December 27, F12):** All three documented rsync checks were green with last ping approximately 15 hours earlier. Their underlying logs and recovery contents were not independently rechecked. The dedicated Plex check was also green.
 
 The existing URLs should be reviewed and rotated if their exposure in earlier documentation is considered inappropriate.
 
@@ -665,39 +665,50 @@ Look for recent date-suffixed copies of:
 
 ---
 
-## Plex — Dedicated Full-Appdata Backup — Pending (Wave 8)
+## Plex — Dedicated Full-Appdata Backup — Operational (F12)
 
-A dedicated custom backup script for Plex is planned under Phase 5 Wave 8.
+| Setting | Current configuration |
+|---|---|
+| Host / container | `nas-prod-01` / `plex` |
+| Persistent script | `/boot/config/custom/backup-plex.sh` |
+| Source | `/mnt/user/appdata/plex` (persistent appdata, not media library) |
+| Destination | `/mnt/zfs-mirror/backups/plex` (direct ZFS path) |
+| Schedule | Daily at 06:00 local time (`0 6 * * *`) |
+| Persistent cron file | `/boot/config/plugins/dynamix/plex-backup.cron` |
+| Archive format | `plex-<UTC timestamp>-<PID>.tar.zst` plus `.sha256` sidecar |
+| Retention | Approximately 14 days, daily rotation |
+| Backup log | `/mnt/zfs-mirror/backups/plex/backup.log` |
+| Cron output | `/var/log/plex-backup-cron.log` |
+| External monitoring | Healthchecks.io `backup-plex-nas-prod-01`; daily at 06:00, 1-hour grace |
 
-**Planned source:** `/mnt/user/appdata/plex`  
-**Planned destination:** NAS `backups` share; final subdirectory TBD  
-**Backup mechanism:** Custom script on Unraid  
-**Schedule:** TBD  
-**Retention:** TBD  
-**Status:** Not implemented as of the October 26, 2026 verification
+The custom job uses the stop–backup–restart approach to protect application consistency. The exact failure trap was not re-read in this validation. Keep Healthchecks ping URLs private.
 
-The original Plex service documentation described a stop–backup–restart script writing to `/mnt/user/backups/plex/db/`.
+December 27 F12 readback verified the persistent daily cron, six consecutive successful runs (December 22–27), approximately 6.0–6.1 GiB archives with SHA-256 sidecars, successful checksum checks and rotation of archives 14 days old. The latest job ran 06:00:01–06:11:43 CST; Healthchecks.io `backup-plex-nas-prod-01` was green with duration 11m 41s, daily 06:00 schedule and one-hour grace. The plugin directory search did not identify Appdata.Backup. This verifies backup execution, archive checks, retention behavior and the latest heartbeat, not full Plex restoration or failure-path behavior.
 
-Investigation on 2026-10-26 found:
+**Historical context:** October 26 investigation found no dedicated cron or script in searched locations and no original `/mnt/user/backups/plex/db/` directory. The December 27 evidence supersedes this historical state. Docker-host rsync does not cover Plex directly on Unraid.
 
-- The documented destination directory did not exist.
-- No Plex-specific root cron entry was found.
-- The Unraid User Scripts directory was absent.
-- No dedicated Plex backup script was located in the common configuration and executable directories searched.
+**F12 decision (2026-12-27):** Retain the existing custom Plex backup script instead of installing or migrating to Appdata.Backup. The existing job meets the current scheduling, retention, integrity and external monitoring needs. Revisit the plugin if the number of NAS-hosted containers or recovery requirements materially increases. No infrastructure changes were made for F12.
 
-Existing Docker-host rsync jobs do not cover Plex running directly on nas-prod-01.
+### Verification procedure
 
-### Implementation Requirements — Wave 8
+On `nas-prod-01`, inspect backups and scheduling without launching another job:
 
-- Safe handling of the running Plex container and its SQLite databases.
-- Backup destination and archive format.
-- Automated scheduling.
-- Retention and historical recovery points.
-- Logging, error handling, and notification.
-- Backup integrity and restore testing.
-- Coordination with the planned Synology ABB workflow. The `backups` dataset ZnapZend policy was intentionally disabled December 13; Plex and PBS archive retention remain independent of local photos snapshots.
+```bash
+ls -lht /mnt/zfs-mirror/backups/plex | head -20
+tail -50 /mnt/zfs-mirror/backups/plex/backup.log
+cat /boot/config/plugins/dynamix/plex-backup.cron
+```
 
-See `services/media/plex.md` and `phases/phase-5-hardening.md`.
+To verify a selected archive, use its companion checksum from the backup directory (substitute the intended recovery point when the example has rotated out):
+
+```bash
+cd /mnt/zfs-mirror/backups/plex
+sha256sum -c plex-20261227T120001Z-2201209.tar.zst.sha256
+```
+
+Correlate the `backup-plex-nas-prod-01` Healthchecks heartbeat with the host log. This is an archive-integrity check, not a full application recovery test.
+
+Full restoration remains unverified. The `backups` dataset ZnapZend policy was intentionally disabled December 13; Plex and PBS archive retention remain independent of local photos snapshots. Synology ABB remains pending. See `services/media/plex.md` and `phases/phase-5-hardening.md`.
 
 ---
 
@@ -725,11 +736,12 @@ A scrub verifies allocated blocks against ZFS checksums and repairs them when a 
 
 ## NAS Backup Share Structure
 
-Documented structure before the dedicated Plex backup and Synology ABB are implemented:
+Documented share structure with dedicated Plex backups now present; Synology ABB remains pending. PBS and Plex use direct ZFS paths rather than the share alias.
 
 ```text
 /mnt/user/backups/
 ├── pbs/                    ← PBS datastore (uid 34 owned — do not modify manually)
+├── plex/                   ← .tar.zst archives, SHA-256 sidecars, backup.log
 ├── appdata/                ← rsync appdata backups
 │   ├── docker-prod-01/
 │   ├── auth-prod-01/
@@ -817,11 +829,12 @@ If a failure is recorded, inspect the related exit status and error messages.
 
 ### Healthchecks.io
 
-Review the three documented checks:
+Review the four documented checks:
 
 - `backup-appdata-docker-prod-01`
 - `backup-appdata-auth-prod-01`
 - `backup-appdata-immich-prod-01`
+- `backup-plex-nas-prod-01`
 
 Confirm that each has received a recent successful heartbeat.
 
@@ -886,8 +899,7 @@ The isolated VM restore and local startup checks passed on November 14. Complete
 ### Existing Planned Work
 
 - PBS Healthchecks.io heartbeat — not yet verified as configured.
-- Dedicated Plex full-appdata backup — Phase 5 Wave 8.
-- Plex backup retention, integrity checks, and restore procedure.
+- Plex full-appdata restoration procedure and controlled recovery test — archive execution, retention, integrity checks and heartbeat verified December 27.
 - Synology ABB — Phase 5 Wave 8, versioned backup of the `backups` share.
 
 ---

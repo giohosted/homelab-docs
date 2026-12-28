@@ -2,7 +2,7 @@
 
 **Status:** In Progress  
 **Started:** 2026-03-17  
-**Last Updated:** 2026-12-13
+**Last Updated:** 2026-12-27 (F12 Plex backup validation)
 
 ---
 
@@ -78,15 +78,15 @@ Nightly rsync script backing up `/opt/appdata` and `/opt/stacks` from docker-pro
 - `/opt/appdata` → `nas-prod-01:/mnt/user/backups/appdata/<hostname>/`
 - Behavior: rolling mirror with `--delete` — destination stays in sync with source, no versioning
 
-**Hosts and Healthchecks.io URLs:**
+**Hosts and Healthchecks.io checks:**
 
 | Host | Healthchecks.io Check |
 |------|----------------------|
-| docker-prod-01 | `https://hc-ping.com/132bdc56-2f0e-45b8-85a8-c07dc1c049ab` |
-| auth-prod-01 | `https://hc-ping.com/7c625181-5347-4ce5-ab5a-385b72201d91` |
-| immich-prod-01 | `https://hc-ping.com/1329d9f0-9416-4d81-935c-23ce2969c1a6` |
+| docker-prod-01 | `backup-appdata-docker-prod-01` |
+| auth-prod-01 | `backup-appdata-auth-prod-01` |
+| immich-prod-01 | `backup-appdata-immich-prod-01` |
 
-**Security note:** Healthchecks.io ping URLs function as monitoring credentials. Keep this documentation private and do not publish the URLs.
+**Security note:** Healthchecks.io ping URLs function as monitoring credentials. Keep URLs in actual service configuration and secure credential storage rather than general documentation.
 
 ---
 
@@ -346,7 +346,7 @@ This confirmed the built-in database backup was operating at the time of inspect
 
 It did not mean a dedicated full-appdata backup had been implemented.
 
-The dedicated full-appdata backup remains a separate Wave 8 task.
+The dedicated full-appdata backup was a separate Wave 8 task; December 27 F12 verified it is now operational, with restore testing still pending.
 
 ---
 
@@ -711,11 +711,11 @@ Do not mark decommissioning complete without confirming the actual state of thes
 
 ---
 
-## Wave 8 — Synology Active Backup for Business & Plex Backup ⬜
+## Wave 8 — Synology Active Backup for Business & Plex Backup
 
-**Status:** Pending
+**Status:** In Progress — dedicated Plex backup operational; recovery testing and Synology ABB remain pending.
 
-Wave 8 will establish versioned off-host backups and complete dedicated backup protection for Plex running directly on Unraid.
+Wave 8 will establish versioned off-host backups and verify dedicated recovery for Plex running directly on Unraid.
 
 ### Synology Active Backup for Business
 
@@ -754,7 +754,7 @@ A separate backup solution is required for full-appdata recovery.
 - Coordinate with the planned Synology ABB backup workflow; as of December 13 (F06) the separate backups dataset ZnapZend policy is disabled by design.
 - Document and test restoration before marking the solution complete.
 
-**Exact schedule, destination layout, archive format, retention, and script implementation:** TBD during Wave 8.
+**Implemented configuration (F12, December 27):** `/boot/config/custom/backup-plex.sh`, daily at 06:00 via persistent Dynamix cron `/boot/config/plugins/dynamix/plex-backup.cron`; direct ZFS destination `/mnt/zfs-mirror/backups/plex`, `.tar.zst` archives and `.sha256` sidecars, approximately 14 days retention, `backup.log`, Healthchecks.io `backup-plex-nas-prod-01` (one-hour grace). See `services/media/plex.md` and the backup runbooks.
 
 ### Pre-Implementation Investigation — 2026-10-26
 
@@ -779,7 +779,13 @@ Live investigation did not support that statement.
 
 **Decision:** Defer implementation until Wave 8 and use a custom script.
 
-No new backup automation was deployed during this investigation.
+No new backup automation was deployed during the October 26 investigation. This historical finding is superseded by the following validation.
+
+### F12 — Dedicated Plex backup validation (December 27, 2026)
+
+December 27 F12 readback verified the persistent daily cron, six consecutive successful runs (December 22–27), approximately 6.0–6.1 GiB archives with SHA-256 sidecars, successful checksum checks and rotation of archives 14 days old. The latest job ran 06:00:01–06:11:43 CST; Healthchecks.io `backup-plex-nas-prod-01` was green with duration 11m 41s, daily 06:00 schedule and one-hour grace. The plugin directory search did not identify Appdata.Backup. This verifies backup execution, archive checks, retention behavior and the latest heartbeat, not full Plex restoration or failure-path behavior.
+
+**F12 decision (2026-12-27):** Retain the existing custom Plex backup script instead of installing or migrating to Appdata.Backup. The existing job meets the current scheduling, retention, integrity and external monitoring needs. Revisit the plugin if the number of NAS-hosted containers or recovery requirements materially increases. No infrastructure changes were made for F12.
 
 ### ZFS Maintenance and Snapshot Protection — F06 (December 13, 2026)
 
@@ -799,11 +805,11 @@ F06 implementation and immediate verification are complete; unattended operation
 
 - ⬜ Configure Synology ABB for versioned backups.
 - ⬜ Verify ABB scheduling, retention, and restore capability.
-- ⬜ Implement dedicated Plex full-appdata backup script.
-- ⬜ Configure and verify Plex backup scheduling.
-- ⬜ Confirm full-appdata backup integrity.
+- ✅ Implement dedicated Plex full-appdata backup script.
+- ✅ Configure and verify Plex backup scheduling and monitoring.
+- ✅ Confirm archive checksum checks and retention (December 27 evidence); full restore remains outstanding.
 - ⬜ Establish and test Plex restoration procedure.
-- ⬜ Update Plex service documentation and backup runbooks with final verified configuration.
+- ✅ Reconcile Plex service documentation and backup runbooks with verified configuration (F12; apply updated copies in Obsidian).
 
 ---
 
@@ -828,7 +834,8 @@ F06 implementation and immediate verification are complete; unattended operation
 - ⬜ v2 infrastructure decommissioned
 - ⬜ Firewall rules reviewed and cleaned up
 - ⬜ Synology ABB configured for versioned backups
-- ⬜ Dedicated Plex full-appdata backup implemented and restore-tested
+- ✅ Dedicated Plex full-appdata backup operational; archive checks and heartbeat verified (F12)
+- ⬜ Dedicated Plex full-appdata restore tested
 
 **Phase status remains In Progress.**
 

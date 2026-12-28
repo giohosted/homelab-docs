@@ -1,7 +1,7 @@
 # Backup & Restore Runbook
 
-**Last Updated:** 2026-12-13  
-**Status:** Docker-based PBS active. Scheduled backups verified across all three Proxmox nodes. Authentik VM 104 backed up successfully after migration. The November 14 **isolated full-VM restore of AI Observer VM 107 to test VM 900 passed** for VM boot and local services. Other guest restores, production-network recovery, PBS maintenance execution, and overall disaster recovery readiness remain unverified. December 13 F06: ZFS scrub passed and a local photos snapshot was created manually; automatic retention and actual snapshot-based recovery remain unverified.
+**Last Updated:** 2026-12-27 (F12 Plex backup validation)  
+**Status:** Docker-based PBS active. Scheduled backups verified across all three Proxmox nodes. Authentik VM 104 backed up successfully after migration. The November 14 **isolated full-VM restore of AI Observer VM 107 to test VM 900 passed** for VM boot and local services. Other guest restores, production-network recovery, PBS maintenance execution, and overall disaster recovery readiness remain unverified. December 13 F06: ZFS scrub passed and a local photos snapshot was created manually; automatic retention and actual snapshot-based recovery remain unverified. F12 (December 27) verified Plex dedicated backup execution, checksum checks, rotation and latest heartbeat; full restoration remains unverified.
 
 Procedures for restoring Homelab v3 infrastructure following host failure, data loss, corruption, or application-level problems.
 
@@ -17,7 +17,7 @@ Homelab v3 uses several complementary backup mechanisms:
 - rsync for Docker Compose stacks and persistent application data.
 - Plex built-in database backups.
 - Local ZFS photos snapshots (ZnapZend); a point-in-time recovery mechanism within the NAS pool, not an independent backup.
-- Planned dedicated Plex full-appdata backups.
+- Dedicated Plex full-appdata backups via the custom Unraid script.
 - Planned Synology Active Backup for Business (ABB) for versioned backup storage.
 
 These mechanisms provide different recovery capabilities and must not be treated as interchangeable.
@@ -44,7 +44,7 @@ Before performing any restoration:
 | VM & CT backups | PBS Docker on Unraid | Selected Proxmox VM/LXC disks and configurations | nas-prod-01 `/mnt/zfs-mirror/backups/pbs` (direct bind mount) | November 14 scheduled backups successful on all three nodes; VM 104 post-migration backup successful; isolated full-VM recovery of VM 107 passed; other guest restores untested |
 | Stacks & appdata | rsync | Docker Compose files, `.env` files, and persistent appdata on participating Docker hosts | nas-prod-01 `/mnt/user/backups/stacks` and `/mnt/user/backups/appdata` | Documented operational; latest runs not reverified |
 | Plex built-in DB backup | Plex Scheduled Tasks | Plex library and blobs databases only | nas-prod-01 `/mnt/user/appdata/plex` | Last verified 2026-10-26 |
-| Plex full-appdata backup | Custom script planned | Complete Plex persistent appdata | NAS backups share — destination TBD | Pending |
+| Plex full-appdata backup | Custom Unraid script (`.tar.zst` and SHA-256) | Plex persistent appdata | `/mnt/zfs-mirror/backups/plex` | Operational; execution and checksum checks verified December 27; full restore pending |
 | Local photos snapshots | ZnapZend 0.21.2 | NAS photos dataset, including Immich DB dump files stored there | `zfs-mirror/photos` | First manual snapshot verified December 13; automatic execution, retention and sample restore not yet verified |
 | Versioned backup | Synology ABB planned | NAS backups share with historical recovery points | Synology NAS | Pending |
 
@@ -100,7 +100,7 @@ Docker rsync jobs cover the documented participating hosts:
 
 They do not automatically protect observer-prod-01 or Plex appdata running directly on Unraid.
 
-The dedicated Plex full-appdata backup and Synology ABB remain pending Phase 5 Wave 8 implementation.
+The dedicated Plex full-appdata backup is operational as verified December 27; full application recovery and Synology ABB remain outstanding Phase 5 Wave 8 items.
 
 ---
 
@@ -822,7 +822,7 @@ For databases, confirm the application can read and use its recovered data.
 
 ## Restore — Plex Media Server
 
-**Status:** Built-in database backups available; dedicated full-appdata recovery pending.
+**Status:** Built-in database backups available; dedicated full-appdata archives and checksum checks now verified. Full application recovery remains untested.
 
 Plex runs directly on nas-prod-01 under Unraid's Docker management.
 
@@ -869,19 +869,28 @@ A complete, tested command-by-command Plex database restoration procedure has no
 
 These precautions should not be treated as a verified recovery procedure.
 
-### Dedicated Full-Appdata Restore — Pending Phase 5 Wave 8
+### Dedicated Full-Appdata Restore — Archive Available; Recovery Test Pending
 
-The planned custom full-appdata backup has not been implemented.
+The custom backup runs daily at 06:00 and stores `.tar.zst` archives and `.sha256` sidecars in `/mnt/zfs-mirror/backups/plex`. It covers persistent appdata, not the media library. Backup execution, archived checksums and latest external heartbeat were verified December 27. This is not a tested restore procedure.
 
-During Wave 8:
+On `nas-prod-01`, inspect backups and scheduling without launching another job:
 
-1. Implement and verify the dedicated Plex backup.
-2. Define the restore procedure for its archive format and directory structure.
-3. Verify handling of the running Plex container and SQLite databases.
-4. Validate ownership and application startup.
-5. Test library access and user state.
-6. Perform a safe restoration test.
-7. Document the tested commands and results.
+```bash
+ls -lht /mnt/zfs-mirror/backups/plex | head -20
+tail -50 /mnt/zfs-mirror/backups/plex/backup.log
+cat /boot/config/plugins/dynamix/plex-backup.cron
+```
+
+To verify a selected archive, use its companion checksum from the backup directory (substitute the intended recovery point when the example has rotated out):
+
+```bash
+cd /mnt/zfs-mirror/backups/plex
+sha256sum -c plex-20261227T120001Z-2201209.tar.zst.sha256
+```
+
+Correlate the `backup-plex-nas-prod-01` Healthchecks heartbeat with the host log. This is an archive-integrity check, not a full application recovery test.
+
+For a controlled recovery exercise, first verify the selected archive and inspect archive paths, source layout and required free space. Extract only to a separate staging directory; do not overwrite production appdata. Validate expected files, ownership/permissions (documented Plex UID/GID `2000:2000`), SQLite integrity, and application startup in isolation with no production port or mount conflicts. Validate libraries, preferences, watch state and media paths. Establish and test exact commands before documenting successful restoration. In actual production recovery, stop Plex and preserve live data; obtain explicit authorization before replacing appdata. Do not infer restore success from the checksum alone.
 
 See `services/media/plex.md` and `runbooks/backup-schedule.md`.
 
@@ -949,6 +958,7 @@ Review the documented checks:
 - `backup-appdata-docker-prod-01`
 - `backup-appdata-auth-prod-01`
 - `backup-appdata-immich-prod-01`
+- `backup-plex-nas-prod-01`
 
 Confirm that each has received a recent successful heartbeat.
 
@@ -1016,11 +1026,22 @@ Last verified: 2026-10-26.
 
 ### Check Dedicated Plex Full-Appdata Backup
 
-Not yet applicable.
+On `nas-prod-01`, inspect backups and scheduling without launching another job:
 
-The dedicated backup remains pending Phase 5 Wave 8.
+```bash
+ls -lht /mnt/zfs-mirror/backups/plex | head -20
+tail -50 /mnt/zfs-mirror/backups/plex/backup.log
+cat /boot/config/plugins/dynamix/plex-backup.cron
+```
 
-After implementation, add procedures for backup verification, logging, integrity checks, and restoration testing.
+To verify a selected archive, use its companion checksum from the backup directory (substitute the intended recovery point when the example has rotated out):
+
+```bash
+cd /mnt/zfs-mirror/backups/plex
+sha256sum -c plex-20261227T120001Z-2201209.tar.zst.sha256
+```
+
+Correlate the `backup-plex-nas-prod-01` Healthchecks heartbeat with the host log. This is an archive-integrity check, not a full application recovery test.
 
 ---
 
@@ -1239,15 +1260,11 @@ Improper filesystem changes can damage recovery data.
 
 Any corrective action must be based on the confirmed problem and appropriate PBS procedures.
 
-### Plex Dedicated Backup Missing
+### Plex Dedicated Backup Missing or Failed
 
-The dedicated Plex full-appdata backup had not been implemented as of the October 26, 2026 verification.
+The dedicated backup is implemented; its October 26 absence is historical. If a recent archive is missing, check the persistent cron file, `/var/log/plex-backup-cron.log`, `/mnt/zfs-mirror/backups/plex/backup.log`, archive directory and matching checksum file. Review `backup-plex-nas-prod-01` Healthchecks status, the destination pool health/mount and available space, and whether Plex is running following a failed job. Investigate read-only first; do not rerun without accounting for Plex downtime.
 
-Do not assume Docker-host rsync backups include Plex because Plex runs directly on Unraid.
-
-Built-in Plex database backups were verified, but they remain inside the Plex appdata directory and do not provide an independent full-appdata recovery copy.
-
-Refer to Phase 5 Wave 8 before creating or troubleshooting the planned dedicated backup.
+Built-in Plex database backups remain inside the live appdata directory and do not substitute for the dedicated backup. Docker-host rsync does not include Plex. Retain the custom script rather than introducing an overlapping backup scheduler.
 
 ### AI Observer Recovery Unavailable
 
@@ -1299,7 +1316,7 @@ A documented recovery procedure is not automatically a tested recovery procedure
 | NAS ZFS scrubs | Initial manual scrub passed December 13; monthly cron configured | Confirm first scheduled completion and continue reviewing scrub results |
 | Docker-host rsync recovery | Documented; latest executions not reverified | Check current jobs and test appropriate file restoration |
 | Plex built-in DB backups | Files last verified 2026-10-26 | Establish and test database restore procedure |
-| Plex full-appdata backup | Pending | Implement Phase 5 Wave 8 |
+| Plex full-appdata backup | Daily custom archives and checksum checks verified; retention and heartbeat observed December 27 | Establish and test staged full application recovery; independent/off-NAS protection remains open |
 | Synology ABB | Pending | Implement and verify versioned backups |
 | PBS alerts | Discord target test passed | Verify warning/error routing and real notification delivery |
 | UPS-assisted recovery | NUT monitoring active on all three hosts | Test the actual guest/host shutdown and post-power-restoration sequence under an approved plan |
