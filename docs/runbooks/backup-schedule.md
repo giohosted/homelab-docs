@@ -1,6 +1,6 @@
 # Backup Schedule
 
-**Last Updated:** 2026-12-27 (F12 Plex backup validation)  
+**Last Updated:** 2027-01-01 (Trawl backup-scope qualification; F12 Plex verification retained)  
 **Status:** Docker PBS active. November 14 scheduled backups completed on all three nodes; VM 104 manual backup passed after migration. The November 14 AI Observer VM 107 snapshot had PBS Verify State **OK** and passed an **isolated full-VM restore and local service startup test**. Other guest restores, full network cutover, and PBS maintenance-job execution remain unverified. F06 (December 13): native monthly ZFS scrub configured and initial manual scrub passed; photos-only ZnapZend policy restored and first manual snapshot verified. Unattended scrub/snapshot execution and retention remain pending. F12 verified dedicated Plex backup scheduling, archives, checksum checks, retention and latest heartbeat; full Plex restore pending.
 
 Reference document for backup jobs across Homelab v3. Lists what is configured, when jobs run, where backups are stored, and how their success is verified.
@@ -583,6 +583,10 @@ This is a separate file-level backup system from PBS.
 ### Torrent Stack Host-local Recovery Dependencies — December 12, 2026
 
 The torrent stack Compose and persistent appdata live within the documented rsync scope, including the hardened port-forwarding script and Shelfmark configuration. The host-local registration executable `/usr/local/bin/mam-ip-register.py` and its systemd service/timer are outside those two paths; the Komodo stack settings and its Post Deploy hook are not part of the torrent Compose file. A complete recovery must account for these dependencies and any separately managed credentials. PBS may capture guest-disk files if the relevant disk is included; current recovery-point coverage and Komodo configuration backup were not checked during this audit. No new backup job has been implemented. See `services/torrent/gluetun.md`, `runbooks/updating-containers.md` and `runbooks/backup-restore.md`.
+
+### Trawl Pilot — Backup Scope (January 1, 2027)
+
+Trawl's Compose configuration is stored in `/opt/stacks/trawl/compose.yaml`, within the documented `docker-prod-01` rsync source path. Its dashboard metrics use the Docker named volume `trawl_trawl_metrics` (mounted at `/data/metrics`), not a documented bind mount under `/opt/appdata`. The volume's host location, actual coverage by rsync or PBS, and recoverability have not been verified. In-memory cache contents are not persistent recovery data. The externally managed `trawl` bridge network is an additional reconstruction dependency, not created automatically by the Compose files. No new backup job or restore test was performed as part of this pilot. See `services/media/trawl.md` and `runbooks/backup-restore.md` before treating dashboard history as protected.
 
 ### Behavior
 

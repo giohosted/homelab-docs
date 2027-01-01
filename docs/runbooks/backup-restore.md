@@ -1,6 +1,6 @@
 # Backup & Restore Runbook
 
-**Last Updated:** 2026-12-27 (F12 Plex backup validation)  
+**Last Updated:** 2027-01-01 (Trawl recovery dependency; F12 Plex verification retained)  
 **Status:** Docker-based PBS active. Scheduled backups verified across all three Proxmox nodes. Authentik VM 104 backed up successfully after migration. The November 14 **isolated full-VM restore of AI Observer VM 107 to test VM 900 passed** for VM boot and local services. Other guest restores, production-network recovery, PBS maintenance execution, and overall disaster recovery readiness remain unverified. December 13 F06: ZFS scrub passed and a local photos snapshot was created manually; automatic retention and actual snapshot-based recovery remain unverified. F12 (December 27) verified Plex dedicated backup execution, checksum checks, rotation and latest heartbeat; full restoration remains unverified.
 
 Procedures for restoring Homelab v3 infrastructure following host failure, data loss, corruption, or application-level problems.
@@ -643,6 +643,8 @@ docker compose config --quiet
 Review its content and Git status before deploying changes.
 
 A valid Compose file does not guarantee that its referenced images, volumes, networks, or secrets are available.
+
+**Trawl pilot (January 1, 2027):** Both the standalone Trawl Compose stack and the Prowlarr service in the ARR stack reference the external Docker bridge network `trawl`; Prowlarr also retains `proxy`. On a host rebuild, verify/reconstruct the required external networks and check subnet overlap before attempting those stack deployments. Do not remove a populated network to recover one service. Trawl's dashboard metrics are in Docker named volume `trawl_trawl_metrics`, outside the documented bind-mount-based `/opt/appdata` recovery procedure unless independently verified otherwise. A Compose restore alone may create an empty volume rather than recover history. Confirm whether a usable volume recovery point exists before relying on its contents. Neither named-volume recovery nor full-stack recovery was tested during this pilot. See `services/media/trawl.md` for the verified deployment details and recovery limitations.
 
 ### Step 5 — Restore a Single .env File
 
