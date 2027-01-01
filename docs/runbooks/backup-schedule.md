@@ -1,7 +1,7 @@
 # Backup Schedule
 
-**Last Updated:** 2027-01-01 (Trawl backup-scope qualification; F12 Plex verification retained)  
-**Status:** Docker PBS active. November 14 scheduled backups completed on all three nodes; VM 104 manual backup passed after migration. The November 14 AI Observer VM 107 snapshot had PBS Verify State **OK** and passed an **isolated full-VM restore and local service startup test**. Other guest restores, full network cutover, and PBS maintenance-job execution remain unverified. F06 (December 13): native monthly ZFS scrub configured and initial manual scrub passed; photos-only ZnapZend policy restored and first manual snapshot verified. Unattended scrub/snapshot execution and retention remain pending. F12 verified dedicated Plex backup scheduling, archives, checksum checks, retention and latest heartbeat; full Plex restore pending.
+**Last Updated:** 2027-01-01 (Phase 5 PBS maintenance/notifications and ZFS watchdog; Trawl backup-scope qualification and F12 retained)
+**Status:** Docker PBS active; December 27 fresh archives for all seven guests, December 26/28 maintenance successful. PVE/PBS Discord target tests passed; genuine warning/error event routing remains unverified. VM 107 isolated full-VM restore and local startup passed November 14; other guest restores and production-network recovery pending. Scheduled ZFS scrub passed December 15; photos snapshots recovered after December 20 startup issue, replacement array-start hook and external freshness watchdog manually tested January 1. Reboot, first scheduled watchdog heartbeat, retention pruning and snapshot sample recovery pending. F12 Plex archives/checksums/rotation/heartbeat verified; full Plex restore pending.
 
 Reference document for backup jobs across Homelab v3. Lists what is configured, when jobs run, where backups are stored, and how their success is verified.
 
@@ -13,16 +13,18 @@ Reference document for backup jobs across Homelab v3. Lists what is configured, 
 
 | Time | Job | Source | Destination | Host | Status |
 |---|---|---|---|---|---|
-| 02:00 daily | PBS — VM & CT backup | All current Proxmox VMs/LXCs (stale exclusion for removed VM 103 remains) | nas-prod-01 `/mnt/zfs-mirror/backups/pbs` (direct ZFS bind mount) | pve-prod-01, pve-prod-02, pve-prod-03 | **November 14 scheduled runs completed successfully on all three nodes. Fresh manual VM 104 backup from node 03 also succeeded after migration.** |
+| 02:00 daily | PBS — VM & CT backup | All current Proxmox VMs/LXCs (stale exclusion for removed VM 103 remains) | nas-prod-01 `/mnt/zfs-mirror/backups/pbs` (direct ZFS bind mount) | pve-prod-01, pve-prod-02, pve-prod-03 | December 27 fresh archives for all seven guests; nodes 02/03 OK, node 01 one nonfatal EFI enrollment warning (VM 106) |
 | 03:00 daily | rsync — stacks + appdata | `/opt/stacks` + `/opt/appdata` | nas-prod-01 `/mnt/user/backups/` | docker-prod-01 | Documented operational; latest execution not reverified |
 | 03:00 daily | rsync — stacks + appdata | `/opt/stacks` + `/opt/appdata` | nas-prod-01 `/mnt/user/backups/` | auth-prod-01 | Documented operational; latest execution not reverified after VM migration |
 | 03:00 daily | rsync — stacks + appdata | `/opt/stacks` + `/opt/appdata` | nas-prod-01 `/mnt/user/backups/` | immich-prod-01 | Documented operational; latest execution not reverified |
 | Every 3 days, ~04:03 | Plex built-in DB backup | Plex library and blobs databases | `/mnt/user/appdata/plex` | nas-prod-01 | Last verified 2026-10-26 |
-| 04:00 Saturday | PBS — Garbage Collection | nas-backups datastore | — | nas-prod-01 (PBS Docker) | Configured on new PBS; successful scheduled execution not yet verified |
-| 05:00 Saturday | PBS — Verify | nas-backups datastore | — | nas-prod-01 (PBS Docker) | Configured on new PBS; successful scheduled execution not yet verified |
+| 00:00 daily | PBS — Prune | nas-backups datastore | — | nas-prod-01 (PBS Docker) | December 28 successful; keep last 3, daily 7, weekly 4, monthly 3 |
+| 04:00 Saturday | PBS — Garbage Collection | nas-backups datastore | — | nas-prod-01 (PBS Docker) | December 26 successful; 1h 00m 37s, 29.77 GB reclaimed |
+| 05:00 Saturday | PBS — Verify | nas-backups datastore | — | nas-prod-01 (PBS Docker) | December 26 successful; 37m 29s; skip verified, reverify after 30 days |
 | 06:00 daily | Dedicated Plex full-appdata backup | `/mnt/user/appdata/plex` | `/mnt/zfs-mirror/backups/plex` (direct ZFS) | nas-prod-01 | Operational; December 27 archives/checksums/rotation and Healthchecks heartbeat verified; full restore pending |
-| Daily (ZnapZend-managed interval) | Local ZFS snapshots | `zfs-mirror/photos` | Same dataset/pool (local snapshots, not a separate copy) | nas-prod-01 | Enabled; manual snapshot verified December 13; automatic runs and actual retention not yet observed |
-| Monthly, 15th at 12:00 | Native ZFS scrub (integrity maintenance, not a backup) | `zfs-mirror` | — | nas-prod-01 | Active and persistent cron verified; initial manual scrub passed December 13; first scheduled completion pending |
+| Daily (ZnapZend-managed interval) | Local ZFS snapshots | `zfs-mirror/photos` | Same dataset/pool (local snapshots, not a separate copy) | nas-prod-01 | Enabled; observed midnight snapshots December 14–20 and December 30–January 1; actual pruning and reboot startup pending |
+| 01:00 daily | Photos snapshot freshness watchdog | ZnapZend daemon and latest matching photos snapshot (<25h old) | Healthchecks.io `snapshot-photos-nas-prod-01` | nas-prod-01 User Scripts | Manual success/fail/recovery verified January 1; first scheduled heartbeat pending |
+| Monthly, 15th at 12:00 | Native ZFS scrub (integrity maintenance, not a backup) | `zfs-mirror` | — | nas-prod-01 | Active and persistent cron verified; initial manual scrub passed December 13; scheduled December 15 scrub passed |
 | TBD — Wave 8 | Synology ABB | nas-prod-01 `backups` share | Synology NAS | Synology | Not implemented |
 
 **AI Observer:** `observer-prod-01` (VM 107) remains included in the cluster backup job on `pve-prod-01`. Its November 14 scheduled backup succeeded with the primary and EFI disks; the selected snapshot showed PBS Verify State **OK** and was restored to isolated VM 900 on `pve-prod-02`. Ubuntu boot, console login, and local MCP container startup succeeded. External connectivity and separate observer rsync backup remain unverified.
@@ -44,7 +46,7 @@ Jobs are sequenced intentionally:
 5. **05:00 Saturday — PBS Verify** is scheduled after GC.
 6. **06:00 daily — dedicated Plex backup** runs after the documented maintenance window; stop–backup–restart may interrupt Plex. Check for overlaps with other NAS jobs.
 7. **Synology ABB (Wave 8)** — intended to run after source backups complete so it captures consistent recovery data.
-8. **ZFS scrub** — 15th of each month at noon, outside the usual overnight backup window and separated from the first-of-month array parity check. ZnapZend manages its own daily photos snapshot interval; exact unattended execution time has not been verified.
+8. **ZFS scrub** — 15th of each month at noon, outside the usual overnight backup window and separated from the first-of-month array parity check. ZnapZend daily photos snapshots have been observed at midnight; a separate 01:00 watchdog checks daemon and snapshot freshness. Prune is scheduled at midnight; GC and verify may overlap if GC exceeds an hour.
 
 Scheduling alone does not guarantee that jobs finish before the next job begins.
 
@@ -56,7 +58,7 @@ On November 14, scheduled PBS backups completed successfully on **all three curr
 
 Later that day, Authentik VM 104 was migrated to `pve-prod-03`, and its post-migration manual snapshot backup completed successfully.
 
-Continued backup reliability and PBS maintenance execution remain to be tested. A full-VM recovery test of VM 107 subsequently passed on November 14, but other guest restores and production-network recovery remain untested.
+Subsequent December 27–28 PBS coverage and scheduled maintenance were verified (see P5-01 below); continue routine monitoring. A full-VM recovery test of VM 107 subsequently passed on November 14, but other guest restores and production-network recovery remain untested.
 
 ---
 
@@ -286,7 +288,7 @@ The authoritative step-by-step test record and safety checks are maintained in `
 
 The PVE storage definition retains `prune-backups keep-all=1` so PBS owns datastore retention.
 
-A successful scheduled prune/GC execution has not yet been checked on the new instance.
+Successful scheduled prune/GC/verify executions were later confirmed December 26–28; see P5-01 below.
 
 The ~500 GB desired PBS storage budget is a soft planning threshold rather than an enforced quota.
 
@@ -300,7 +302,48 @@ Actual warning/error job-event delivery remains untested, as does the exact save
 
 **Healthchecks.io:** A dedicated PBS heartbeat has not been independently confirmed as configured.
 
-The November 14 successful scheduled and manual backup operations provide current execution evidence. They do not establish the effectiveness of error notifications, retention, GC, verification, or full recovery.
+The November 14 successful operations are historical execution evidence. December 27–28 verification is recorded below; real warning/error routing and comprehensive restoration remain distinct.
+
+---
+
+### P5-01 — PBS operational verification (December 27–28, 2026)
+
+Direct PBS UI (version 4.2.0), datastore `nas-backups`, root namespace, showed fresh December 27 02:00 backups for all seven current guests:
+
+| Group | Guest | Snapshots | Verify OK |
+|---|---|---:|---:|
+| ct/100 | dns-prod-01 | 18 | 17 |
+| ct/102 | dns-prod-02 | 18 | 17 |
+| vm/101 | docker-prod-01 | 18 | 17 |
+| vm/104 | auth-prod-01 | 18 | 17 |
+| vm/105 | immich-prod-01 | 18 | 17 |
+| vm/106 | dragonwilds-server | 16 | 15 |
+| vm/107 | observer-prod-01 | 16 | 15 |
+| **Total** | | **122** | **115** |
+
+These are point-in-time counts. Seven entries were not marked OK in the group summary (consistent with recently created snapshots); the summary showed no verification failures but does not establish individual verification of all seven latest snapshots. Use PBS Content and individual Verify State for recovery-point selection.
+
+Maintenance jobs were read back in PBS:
+
+| Job | Schedule (local) | Verified result |
+|---|---|---|
+| Prune | Daily 00:00; keep last 3, daily 7, weekly 4, monthly 3 | December 28 successful |
+| Garbage collection | Saturday 04:00 | December 26 successful; 1h 00m 37s; 29.77 GB reclaimed, 0 B pending |
+| Verify | Saturday 05:00; skip already verified; reverify after 30 days | December 26 successful; 37m 29s |
+
+GC exceeded its nominal one-hour window by 37 seconds; actual overlap with verification was not established. Both completed successfully. Retain current schedules and monitor duration rather than changing healthy jobs without evidence.
+
+The cluster-wide daily 02:00 snapshot job still includes all seven current guests, with a stale exclusion for deleted VM 103. December 27 task review: nodes 02 and 03 completed OK; node 01 had one recurring warning (also seen December 24–26). All four node 01 guest backups completed; the warning was associated with the EFI certificate enrollment configuration of stopped VM 106 (missing `ms-cert=2023k`). The overall backup job log reported success. The operator indicated the unused game server may be retired; no VM deletion, EFI changes, or backup-job changes were performed. Review any remaining warning if the VM is retained.
+
+**MCP visibility boundary:** The Proxmox observer's backup and storage-content listings returned zero entries despite the PBS UI showing current archives. A storage query also returned HTTP 403 mentioning `Datastore.Allocate`. Neither is evidence of missing backups. Prefer PBS UI and task logs for archive availability and verify state; retain the read-only privilege boundary. No additional privileges were granted.
+
+### P5-02 — PVE and PBS notification routing (December 28, 2026)
+
+PVE and PBS have independent notification systems. The PVE backup job uses the notification-system mode. UI inspection showed Discord webhook targets enabled, mail-to-root disabled, and the default matchers routing warning/error events. The PBS target test had succeeded November 5; the operator confirmed a fresh PVE Discord target test succeeded. The PVE matcher comment was corrected to `Route all warning and error notifications to Discord.` No matcher logic or backup schedule was changed.
+
+The node 01 task log contained `INFO: Backup job finished successfully`, `INFO: notification was not matched by any matcher`, and `TASK WARNINGS: 1`. The task's aggregate warning status and notification severity are separate; the successful job may have generated an informational notification excluded by the warning/error matcher. Its precise event severity was not independently established. This is not evidence of a failed backup or a broken webhook.
+
+**Verification boundary:** Target delivery and saved UI routing were checked. A genuine production warning/error notification traversing the matcher was not independently observed; do not intentionally cause a backup failure to test it. Monitor the next genuine event.
 
 ---
 
@@ -720,8 +763,8 @@ Full restoration remains unverified. The `backups` dataset ZnapZend policy was i
 
 | Job | Configuration | Verified evidence | Outstanding |
 |---|---|---|---|
-| ZFS scrub | `0 12 15 * *` (local time), native Unraid Dynamix scheduler | Active `/etc/cron.d/root` and persistent `/boot/config/plugins/dynamix/scrub_zfs-mirror.cron` agree; manual scrub completed 16:44:44 CST, 1:00:19, repaired 0 B, 0 errors | First scheduled run expected December 15; confirm completion and subsequent monthly results |
-| Photos snapshots | ZnapZend 0.21.2, `7days=>1day,30days=>1week`, local/non-recursive | Daemon started, startup marker persisted, dry run and real one-time run passed; `zfs-mirror/photos@2026-12-13-185049` exists | Observe unattended execution, retention/pruning, startup after next reboot, sample recovery |
+| ZFS scrub | `0 12 15 * *` (local time), native Unraid Dynamix scheduler | Active `/etc/cron.d/root` and persistent `/boot/config/plugins/dynamix/scrub_zfs-mirror.cron` agree; manual scrub completed 16:44:44 CST, 1:00:19, repaired 0 B, 0 errors | December 15 scheduled scrub passed; continue monthly checks |
+| Photos snapshots | ZnapZend 0.21.2, `7days=>1day,30days=>1week`, local/non-recursive | December 13 manual snapshot plus December 14–20 and December 30–January 1 automatic snapshots; replacement User Scripts startup manually tested | Observe retention/pruning, startup after next reboot, sample recovery |
 | Backups snapshots | Existing ZnapZend plan disabled December 13 | `znapzendzetup list` confirmed `enabled=off` | Reconsider only if a deliberate PBS/backup recovery requirement justifies extra retention |
 
 On `nas-prod-01`, inspect with:
@@ -735,6 +778,22 @@ tail -30 /var/log/znapzend.log
 ```
 
 A scrub verifies allocated blocks against ZFS checksums and repairs them when a good redundant copy exists; it does not create a recovery point. Photos snapshots provide local point-in-time recovery for the NFS library and Immich database-dump files stored within it, not for the live Postgres database on VM 105's local disk. Snapshots do not constitute an independent off-pool backup. Keep monitoring snapshot-exclusive space (`zfs get usedbysnapshots zfs-mirror/photos`) and maintain a separate recovery plan for complete NAS loss. See `architecture/storage/nas-prod-01.md` for the authoritative configuration and `runbooks/backup-restore.md` for recovery safety.
+
+---
+
+### P5-03 — Snapshot watchdog and boot fix (January 1, 2027)
+
+Following the December 20 boot-time daemon failure, photos snapshots were recovered December 28. The original plugin autostart marker has been removed; a persistent User Scripts hook (`znapzend-startup`, At Startup of Array) waits for `zfs-mirror/photos`, avoids duplicate processes and launches the daemon. Manual stopped-daemon restart and already-running path passed. The first real reboot/array-start invocation remains pending.
+
+| Monitor | Configuration |
+|---|---|
+| User Scripts | `znapzend-healthcheck`, Custom cron `0 1 * * *` |
+| Healthchecks.io | `snapshot-photos-nas-prod-01`; daily 01:00 local, one-hour grace, Discord |
+| Freshness | Running daemon; latest matching photos snapshot age >= 0 and < 25 hours |
+| Secret | `/boot/config/custom/secrets/znapzend-healthchecks.url` (do not disclose) |
+| Verification | Manual success, temporary stale threshold simulation (/fail, exit 1, Discord received), original script recovery (exit 0, green). First scheduled execution pending. |
+
+Authoritative script definitions and startup incident evidence: `architecture/storage/nas-prod-01.md`. Snapshot pruning and staged file recovery remain open; independent copies are still required.
 
 ---
 
@@ -875,9 +934,9 @@ The isolated VM restore and local startup checks passed on November 14. Complete
 - **Completed:** Test shared Authentik SSO after provider-secret rotation on PBS and both then-existing PVE hosts; test Discord webhook target delivery.
 - **Completed:** November 14 scheduled PBS backups on all three current Proxmox nodes.
 - **Completed:** November 14 post-migration manual snapshot backup of Authentik VM 104 from pve-prod-03.
-- **Open:** Confirm the first scheduled 02:00 backup of VM 104 from its new host.
+- **Completed:** December 27 VM 104 recent scheduled archive visible in PBS; continue monitoring.
 - **Open:** Verify recent successful rsync execution and heartbeat delivery on auth-prod-01 after its migration.
-- **Open:** Verify actual prune, GC, and scheduled verify executions on the Docker PBS deployment.
+- **Completed:** December 26 GC/verify and December 28 prune executed successfully; continue monitoring durations.
 - **Completed for AI Observer VM 107:** Isolated full-VM restore, OS boot, and local MCP startup on November 14. **Open:** Equivalent safe restore tests for other important guests, including Authentik, and network-connected recovery when explicitly approved.
 - **Open:** Verify Docker Host-network port 8007 access policy and PBS start-after-ZFS-mount ordering. Review update strategy for the unofficial image.
 - **Open:** Define the desired independent protection/recovery approach for the PBS container's persisted config and ZFS datastore; the operator intentionally declined a migration-time snapshot and accepts rebuilding a datastore if necessary. The backups dataset ZnapZend plan is disabled by decision on December 13 to avoid holding deleted PBS chunks and expired archives.
@@ -896,8 +955,8 @@ The isolated VM restore and local startup checks passed on November 14. Complete
 ### NAS ZFS Maintenance (F06)
 
 - **Completed:** Native pool health readback, monthly scrub scheduling and initial manual scrub with zero errors.
-- **Completed:** ZnapZend automatic startup configured; photos-only policy loaded, first real snapshot verified.
-- **Open:** Verify scheduled scrub completion, automatic snapshot generation, daily/weekly retention, reboot startup and safe sample recovery.
+- **Completed:** December 15 scheduled scrub; automatic photos snapshots observed; replacement array-start hook and 01:00 external healthcheck manually tested January 1.
+- **Open:** First scheduled watchdog heartbeat, next planned NAS reboot hook invocation, daily/weekly retention pruning and safe sample recovery.
 - **Open:** Independent/off-pool recovery protection for irreplaceable photos and backup data.
 
 ### Existing Planned Work

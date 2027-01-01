@@ -1,12 +1,12 @@
 # nas-prod-01 — Storage Architecture
 
 **Host:** nas-prod-01  
-**OS:** Unraid 7.3.4 (live-verified November 14, 2026)  
+**OS:** Unraid 7.4.1 (observed in Unraid UI December 28, 2026; native version query not repeated)  
 **Chassis:** Rosewill RSV-L4412U (4U, 12-bay)  
 **Role:** Primary NAS, bulk media storage, ZFS-backed critical data, Plex, Proxmox Backup Server, and UPS/NUT server  
-**Last Updated:** 2026-12-27 (F11 reconciliation and F12 Plex backup validation; prior verification dates retained)
+**Last Updated:** 2027-01-01 (Phase 5 PBS, ZFS snapshot watchdog and operator-confirmed UPS review; F11/F12 retained)
 
-**Verification status:** Network interfaces, Unraid version, array disk status, Docker container state, shares, Proxmox NFS storage access, and PBS storage connectivity were checked through read-only integrations on November 14. Historical incident investigations and implementation details are retained with their original verification dates. December 13 F06 readback verified native ZFS pool health, the initial scrub, persistent scrub scheduling, dataset properties, ZnapZend startup configuration and the first manual photos snapshot. Unattended scrub and snapshot execution, retention over time, and ZnapZend startup after reboot remain unverified. NUT and PBS maintenance verification are outside the F06 update; see their respective sections for dated evidence. F12 (December 27) verified the dedicated Plex backup's cron, recent successful archives/checksums, retention and latest Healthchecks heartbeat; full application recovery remains untested.
+**Verification status:** Historical November 14 and December 13 F06 verification records are preserved below. P5-01/02 verified recent PBS guest archives, maintenance and notification target routing; P5-03 verified the scheduled December scrub, recovered daily photos snapshots, and manually tested replacement startup and the external watchdog. Automatic hook invocation after reboot, first scheduled watchdog heartbeat, retention pruning, full application restores and off-NAS recovery remain open. P5-09 UPS shutdown/startup is operator-confirmed; exact settings/timings remain unverified. F12 verified Plex archives, checksums, rotation and heartbeat; full Plex restore pending.
 
 ---
 
@@ -383,7 +383,7 @@ The active and persistent cron entries were both read back:
 0 12 15 * * /usr/local/emhttp/plugins/dynamix/scripts/zfs_scrub start zfs-mirror &> /dev/null
 ```
 
-A manual `zpool scrub zfs-mirror` completed successfully as recorded above. The first scheduled run after configuration is expected December 15, 2026 at noon CST; its execution and result have not yet been observed. Reboot persistence is configured but not separately exercised.
+A manual `zpool scrub zfs-mirror` completed successfully as recorded above. The first scheduled run was expected December 15, 2026 at noon CST; subsequent native readback confirmed it completed at 12:58:16 with 0 B repaired and 0 errors (58m 15s).
 
 ### Datasets and Snapshot Policy
 
@@ -428,9 +428,158 @@ Both plans use `tsformat=%Y-%m-%d-%H%M%S`, `recursive=off`, `mbuffer=off`, pre/p
 
 The photos dry run (`znapzend --noaction --debug --runonce=zfs-mirror/photos`) completed without errors. A real `znapzend --runonce=zfs-mirror/photos` then created `zfs-mirror/photos@2026-12-13-185049` at 18:50:49 CST; `zfs list` reported `USED=0B` and `REFER=126G`. Retention processing ran and found nothing to prune. Zero initial snapshot-exclusive space is normal; snapshots retain changed/deleted blocks over time. The referenced figure is not additional backup storage.
 
-**Verification boundary:** Manual snapshot creation, loaded policy and running daemon are verified. Automatic snapshot creation at the next interval, actual daily/weekly retention and pruning over time, restart after NAS reboot, and recovery from a snapshot remain untested. No remote replication is configured. See `runbooks/backup-schedule.md` and `runbooks/backup-restore.md` for maintenance and recovery checks.
+**F06 verification boundary (December 13):** Manual snapshot creation, loaded policy and running daemon were verified. At that time, automatic snapshot creation, retention/pruning, reboot startup and snapshot recovery were untested; see P5-03 below for subsequent evidence. No remote replication is configured. See `runbooks/backup-schedule.md` and `runbooks/backup-restore.md` for maintenance and recovery checks.
 
 The operator elected not to create a migration-time protective ZFS snapshot during the November 3–5 PBS migration; that historical decision remains separate from the December policy change.
+
+### P5-03 — Scheduled scrub and snapshot recovery (December 28, 2026–January 1, 2027)
+
+The December 28 native `zpool status -v zfs-mirror` readback showed ONLINE mirror members, zero read/write/checksum errors and no known data errors. The December 15 scheduled scrub completed at 12:58:16 local time in 58m 15s, repaired 0 B, with 0 errors. The optional pool feature upgrade remains unperformed.
+
+Photos snapshots existed on December 13 and daily at midnight December 14–20. After the December 20 NAS restart, the plugin's boot-time ZnapZend attempt logged `No backup set defined or enabled, yet` and exited. No daemon was present on December 28, and scheduled photos snapshots had stopped. The configured photos policy remained valid when started manually. Premature startup before the dataset was ready is the working explanation, not a proven causal sequence: the precise pool-import timing was not available.
+
+Manual restart December 28 at 20:45:55 loaded the valid photos-only plan. Logs subsequently confirmed midnight photos snapshot creation on December 30, December 31 and January 1, with successful worker completion and cleanup checks. On January 1, a manually controlled graceful stop and restart through the new User Scripts startup hook succeeded. The old plugin marker was removed only after validating the replacement. `znapzendzetup list` confirmed photos enabled and backups disabled, unchanged retention `7days=>1day,30days=>1week`, non-recursive, timestamps `%Y-%m-%d-%H%M%S`, no send destination.
+
+**Persistent startup:** Unraid User Scripts plugin; `znapzend-startup` set to **At Startup of Array**; script at `/boot/config/plugins/user.scripts/scripts/znapzend-startup/script`. It checks for an existing daemon, waits up to 120 seconds for the photos dataset, starts ZnapZend, and checks the process. Old plugin autostart marker `/boot/config/plugins/unRAID6-ZnapZend/auto_boot_on` removed and verified absent. The idempotent no-op and restart from a stopped daemon were manually tested; automatic invocation following actual array start/reboot remains pending.
+
+**Snapshot watchdog:** User Scripts `znapzend-healthcheck`, persistent script at `/boot/config/plugins/user.scripts/scripts/znapzend-healthcheck/script`, Custom schedule `0 1 * * *` (America/Chicago). It verifies the daemon and newest matching photos snapshot is less than 25 hours old, then sends a success ping; stale/missing/future timestamps or daemon failure send a failure ping. A matching manually created snapshot can also satisfy the age test. Healthchecks.io check `snapshot-photos-nas-prod-01` uses 01:00 daily and one-hour grace, with Discord alerts; a missing heartbeat is expected to alert after the grace window. The confidential ping URL is stored in `/boot/config/custom/secrets/znapzend-healthchecks.url`; owner-only mode 600 was observed. Treat the flash and its backups as sensitive; do not copy the URL to documentation or print it.
+
+**January 1 test results:** Startup hook found existing PID and did not duplicate it; old daemon PID 3749436 stopped gracefully, hook relaunched PID 3694531 at 17:18:43 and log confirmed valid photos plan. Healthcheck manually reported healthy (latest snapshot 17h 23m old), green external check. A temporary piped script execution set `MAX_AGE=1` without modifying the persisted script: exit 1, check down and Discord alert received. Running the original script again returned exit 0, snapshot age 17h 24m, check green. Custom schedule was configured by operator after the tests. A Discord recovery message was not separately confirmed.
+
+**Remaining validation:** First unattended 01:00 watchdog heartbeat, array-start hook following a planned NAS reboot, actual daily/weekly retention pruning across the policy window, and staged sample file recovery. Local snapshots do not provide independent NAS-loss protection; no changes to PBS/Plex backup retention or pool feature flags were made.
+
+#### Startup script (User Scripts: znapzend-startup)
+
+```bash
+#!/bin/bash
+
+TAG="znapzend-startup"
+DATASET="zfs-mirror/photos"
+LOGFILE="/var/log/znapzend.log"
+
+# Prevent duplicate daemon instances.
+if pgrep -f '^/usr/bin/perl /usr/local/bin/znapzend( |$)' >/dev/null; then
+    logger -t "$TAG" "ZnapZend is already running."
+    echo "ZnapZend is already running. Nothing to do."
+    exit 0
+fi
+
+# Wait up to 120 seconds for the ZFS dataset.
+for ((i=1; i<=24; i++)); do
+    if zfs list -H -o name "$DATASET" >/dev/null 2>&1; then
+        break
+    fi
+    sleep 5
+done
+
+# Abort safely if storage is unavailable.
+if ! zfs list -H -o name "$DATASET" >/dev/null 2>&1; then
+    logger -t "$TAG" "ERROR: Required ZFS dataset unavailable."
+    echo "ERROR: Required ZFS dataset unavailable."
+    exit 1
+fi
+
+# Start ZnapZend.
+if ! /usr/local/bin/znapzend --logto="$LOGFILE" --daemonize; then
+    logger -t "$TAG" "ERROR: ZnapZend failed to start."
+    exit 1
+fi
+
+sleep 3
+
+# Verify daemon startup.
+if pgrep -f '^/usr/bin/perl /usr/local/bin/znapzend( |$)' >/dev/null; then
+    logger -t "$TAG" "ZnapZend started successfully."
+    echo "ZnapZend started successfully."
+else
+    logger -t "$TAG" "ERROR: ZnapZend daemon is not running."
+    exit 1
+fi
+```
+
+#### Watchdog script (User Scripts: znapzend-healthcheck)
+
+```bash
+#!/bin/bash
+
+set -o pipefail
+
+TAG="znapzend-healthcheck"
+DATASET="zfs-mirror/photos"
+URL_FILE="/boot/config/custom/secrets/znapzend-healthchecks.url"
+MAX_AGE=$((25 * 3600))
+
+# Load Healthchecks credential.
+if ! read -r HC_URL < "$URL_FILE" || [[ "$HC_URL" != https://hc-ping.com/* ]]; then
+    logger -t "$TAG" "ERROR: Healthchecks URL missing or invalid."
+    exit 1
+fi
+
+# Report result with retry protection.
+ping_hc() {
+    local suffix="$1"
+
+    for attempt in 1 2 3; do
+        if printf 'url = "%s%s"\n' "$HC_URL" "$suffix" |
+            curl --config - --fail --silent \
+                 --connect-timeout 5 --max-time 15 \
+                 --output /dev/null; then
+            return 0
+        fi
+        sleep 5
+    done
+
+    logger -t "$TAG" "ERROR: Healthchecks ping failed."
+    return 1
+}
+
+fail_check() {
+    logger -t "$TAG" "ERROR: $1"
+    echo "ERROR: $1"
+    ping_hc "/fail"
+    exit 1
+}
+
+# Verify ZnapZend daemon.
+pgrep -f '^/usr/bin/perl /usr/local/bin/znapzend( |$)' >/dev/null ||
+    fail_check "ZnapZend daemon is not running."
+
+# Find the latest ZnapZend-managed photos snapshot.
+if ! LATEST=$(zfs list -H -p -t snapshot \
+    -o name,creation -s creation -r "$DATASET" |
+    awk '$1 ~ /^zfs-mirror\/photos@[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}$/ {latest=$2}
+         END {print latest}'); then
+    fail_check "Unable to query ZFS snapshots."
+fi
+
+[[ "$LATEST" =~ ^[0-9]+$ ]] ||
+    fail_check "No valid photos snapshot found."
+
+# Calculate snapshot age.
+NOW=$(date +%s)
+AGE=$((NOW - LATEST))
+
+if (( AGE < 0 || AGE >= MAX_AGE )); then
+    fail_check "Invalid or stale photos snapshot. Age: $AGE seconds."
+fi
+
+AGE_HOURS=$((AGE / 3600))
+AGE_MINUTES=$(((AGE % 3600) / 60))
+
+MESSAGE="Healthy: ZnapZend running. Latest photos snapshot is ${AGE_HOURS}h ${AGE_MINUTES}m old."
+
+logger -t "$TAG" "$MESSAGE"
+echo "$MESSAGE"
+
+if ping_hc ""; then
+    echo "Healthchecks success ping delivered."
+else
+    echo "ERROR: Healthchecks ping failed."
+    exit 1
+fi
+```
+
+These are the documented deployed script definitions from the implementation workflow; the January 1 tests verified observed behavior rather than a fresh complete script-file readback.
 
 ### Storage Safety
 
@@ -822,24 +971,17 @@ The post-migration backup demonstrates that the Lenovo can back up the Authentik
 - Successful scheduled backups from all three current nodes.
 - Successful manual backup of Authentik from its new node.
 
-**Still outstanding:**
-
-- Isolated full VM restore.
-- Isolated full LXC restore.
-- Verification of recent backup archives across all guests.
-- Successful execution of scheduled prune/GC/verify tasks following the Docker migration.
-- Validation of actual warning/error notification delivery.
-- Tested recovery of PBS container configuration and datastore.
+**Current recovery boundary:** VM 107 isolated full-VM restore and local startup passed November 14. December 27 PBS UI showed fresh backups for all seven guests (115 of 122 snapshots marked Verify OK); December 26/28 verify, GC and prune succeeded. Other guest restores, individual latest snapshot verification, genuine warning/error event delivery, and PBS container configuration/datastore recovery remain open. See `runbooks/backup-schedule.md` for detailed P5-01/02 evidence.
 
 A successful backup task is not equivalent to a complete disaster recovery test.
 
 ### Retention and Maintenance
 
-The following settings were last visually verified on the Docker PBS instance in November 2026:
+The following settings were visually verified in November and rechecked December 28, 2026:
 
 | Operation | Schedule / Configuration |
 |---|---|
-| Prune | Daily |
+| Prune | Daily 00:00 |
 | Keep last | 3 |
 | Keep daily | 7 |
 | Keep weekly | 4 |
@@ -848,7 +990,7 @@ The following settings were last visually verified on the Docker PBS instance in
 | Verification | Saturday 05:00 |
 | Reverification of older snapshots | After approximately 30 days |
 
-Actual maintenance-job success has not been reverified during this documentation update.
+December 28 prune succeeded; December 26 GC and verify both succeeded. GC took 1h 00m 37s (29.77 GB reclaimed, 0 B pending); verification took 37m 29s. No schedule changes. See the backup schedule runbook for point-in-time evidence.
 
 **Capacity planning:** Approximately 500 GB is the operator's preferred soft PBS budget, not an enforced quota.
 
@@ -1293,16 +1435,11 @@ It does not independently confirm the NAS's current six-minute shutdown timer, d
 6. All three Proxmox hosts shut down.
 7. The NAS shuts down after dependent systems where the configured sequence permits.
 
-### End-to-End Validation Still Outstanding
+### Operator-Confirmed Shutdown and Startup — P5-09
 
-The following have not been tested as a complete production sequence:
+The operator confirmed that the existing UPS shutdown and startup sequence works. This is operator-confirmed functional behavior, not a captured timed test or a new NUT configuration readback. The design remains NAS-hosted NUT with all three Proxmox hosts as network clients; Proxmox manages orderly VM/LXC shutdown and startup. The previously proposed separate NUT clients in Authentik and Immich guests are retired as unnecessary under this architecture. No guest or host NUT configuration was changed during this review.
 
-- Real UPS-triggered forced-shutdown signaling.
-- Guest shutdown completion on each Proxmox node.
-- NAS-last shutdown behavior.
-- Actual power connectivity of all three Proxmox nodes to battery-backed UPS outlets.
-- Battery runtime under full production load.
-- Restart behavior following restoration of utility power.
+Exact shutdown timings/threshold, outlet mapping, runtime under load and individual event logs were not independently reverified. No additional forced outage was requested. See `architecture/storage/nas-prod-01.md` for the intended sequence and operational boundary.
 
 Do not trigger `upsmon -c fsd` or deliberately interrupt UPS power during routine monitoring.
 
@@ -1341,7 +1478,8 @@ The following plugin inventory is preserved from the existing NAS documentation.
 |---|---|---|
 | NUT | UPS monitoring and shutdown | Previously documented; live plugin query unavailable November 14 |
 | ZFS Master | ZFS pool management UI | Historical installed-plugin inventory |
-| ZnapZend | ZFS snapshot scheduling | Version 0.21.2, daemon and photos policy verified December 13; unattended scheduling and reboot startup pending |
+| ZnapZend | ZFS snapshot scheduling | Version 0.21.2 verified December 13; scheduled snapshots restored, User Scripts startup and watchdog manually tested January 1; unattended hook/watchdog and pruning pending |
+| User Scripts | Array-start hook and snapshot healthcheck | Installed; `znapzend-startup` and `znapzend-healthcheck` manually verified January 1 |
 | Intel-GPU-TOP | GPU monitoring | Historical installed-plugin inventory |
 | Dynamix System Temp | CPU and board temperature monitoring | Historical installed-plugin inventory |
 | Unassigned Devices | External drive management | Historical installed-plugin inventory |
@@ -1423,8 +1561,8 @@ Recovery assurance depends on usable independent copies of critical NAS data and
 
 ### Storage and Data Protection
 
-- Confirm the first unattended monthly ZFS scrub after configuration (expected December 15 at noon) and inspect its final `zpool status -v` result.
-- Confirm unattended ZnapZend photos snapshot creation, observe daily/weekly retention and pruning over time, and verify automatic daemon startup at the next planned NAS reboot.
+- Continue monthly scrub monitoring; December 15 scheduled run verified clean.
+- Confirm daily 01:00 watchdog heartbeat, observe snapshot retention/pruning, and verify the array-start hook after the next planned NAS reboot; daily snapshot creation observed.
 - Monitor snapshot space usage and pool capacity; verify a safe sample file recovery separately.
 - Continue parity, SMART, and interface-error monitoring.
 - Review independent recovery protection for the photos and backups datasets.
@@ -1432,21 +1570,20 @@ Recovery assurance depends on usable independent copies of critical NAS data and
 
 ### PBS
 
-- Verify scheduled prune/GC/snapshot-verification execution.
-- Perform an isolated full VM or LXC restore.
+- Continue scheduled prune/GC/verification monitoring (recent successful results confirmed).
+- Perform further isolated VM/LXC restores (VM 107 passed).
 - Confirm actual backup warning/error notification delivery.
 - Review the unofficial PBS Docker image maintenance strategy.
 - Verify persistent configuration backup and datastore recovery.
 - Confirm PBS container startup ordering after ZFS pool availability.
-- Confirm the first scheduled VM 104 backup from `pve-prod-03`.
+- Continue monitoring VM 104 scheduled backup coverage; December 27 archive visible.
 
 ### UPS
 
 - Read back current NUT server settings directly from Unraid.
 - Confirm the six-minute shutdown threshold.
 - Reconcile physical UPS outlet assignments.
-- Plan and safely validate end-to-end shutdown behavior.
-- Verify recovery behavior following restoration of mains power.
+- Shutdown and subsequent startup confirmed by operator; no further forced outage planned. Exact sequence timing and per-host logs remain unverified.
 
 ### Monitoring and Documentation
 
@@ -1515,4 +1652,4 @@ None of the above items should be marked complete without appropriate verificati
 
 **Assessment:** The NAS's documented network topology is now reconciled with current evidence. Its dedicated 10GbE storage link is implemented and operational, the active array disks report healthy status, the PBS Docker service is running, and all three Proxmox nodes can access their intended NAS-backed storage.
 
-The remaining work concerns deeper recovery testing, UPS shutdown validation, and PBS lifecycle assurance—not a known active storage or network failure. The December 13 F06 results supersede the November 14 ZFS verification gaps: the manual scrub passed, monthly scheduling is configured, and the photos snapshot policy has been restored and manually verified. Unattended scheduling, retention, and recovery remain open as detailed above.
+This is the historical November 14 assessment. Subsequent December 13 F06, December 27 F12, and December 28–January 1 P5-01/02/03/09 results are recorded in their respective sections above; consult those for current operational and recovery boundaries.

@@ -2,7 +2,7 @@
 
 **Role:** Primary Proxmox node — hosts primary infrastructure VMs and LXCs  
 **Status:** Active  
-**Last Updated:** 2026-12-27 (F11 Management VLAN and switch-port verification; F10 physical disk and boot verification; prior verification dates retained)
+**Last Updated:** 2027-01-01 (P5-01/02 PBS operational check and P5-09 UPS result; prior F09/F10/F11 evidence retained)
 
 ---
 
@@ -188,7 +188,9 @@ The Docker replacement accesses the same ZFS datastore directly through `/mnt/zf
 - A new manual backup of VM 104 was completed successfully from `pve-prod-03` at 14:09:45 CST.
 - Future scheduled backups of VM 104 should execute from its new host, `pve-prod-03`, under the existing cluster-wide backup job.
 
-**To monitor:** Continued 02:00 backups across all three nodes, PBS scheduled prune/GC/verification, actual warning/error notification delivery if desired, and a later isolated full guest recovery test.
+**P5-01/02 follow-up:** December 27 all four node 01 guests backed up; one recurring EFI certificate enrollment warning for stopped VM 106 (missing `ms-cert=2023k`). Operator may retire this game server; no VM or EFI changes made. PBS prune/GC/verify execution verified December 26–28. PVE Discord target test passed; genuine warning/error event delivery remains to be observed. VM 107 isolated restore passed November 14; other recovery tests pending. See backup runbooks.
+
+**P5-09:** Operator confirmed existing UPS shutdown/startup sequence works; NUT remains at host level. Exact timings and logs not independently checked.
 
 Direct Docker Host networking may expose PBS TCP 8007 on both NAS interfaces; access restrictions were not independently validated.
 

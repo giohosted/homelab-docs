@@ -4,7 +4,7 @@ Host: observer-prod-01 (192.168.30.17)
 Proxmox VMID: 107
 Proxmox Node: pve-prod-01
 Environment: Homelab v3
-Last Updated: 2026-12-27 (F11 reconciliation; prior verification dates retained)
+Last Updated: 2027-01-01 (P5-01 backup-list visibility boundary; prior reconciliation retained)
 Service Status: Proxmox, Unraid, Komodo and UniFi MCP integrations live-verified (84 + 26 + 40 + 55 = 205 Read / 0 Write tools); three Komodo Docker hosts remain enrolled
 Backup Status: November 14 VM 107 PBS snapshot had Verify State OK; isolated restoration to VM 900 passed OS boot and local MCP startup. Production-connected recovery remains untested; earlier Phase 4 recovery testing was deferred.
 Purpose
@@ -1107,6 +1107,8 @@ The October 29 backup attempt of VM 107 and other guests failed with connection 
 Operational decision: Keep Unraid's Permit exclusive shares setting at No and retain the existing FUSE-backed NFS configuration for now. The operator will monitor Discord alerts. No direct-ZFS export, NFS remount, storage migration, or other persistent modification was implemented.
 
 Historical Phase 3 decision: The isolated restore exercise was deferred at that time. Subsequent November 14 result: A recent VM 107 snapshot was verified in the UI, restored as isolated VM 900, and booted with local MCP services. Review any new failures through runbooks/backup-restore.md; do not equate this partial recovery test with complete disaster recovery.
+P5-01 follow-up (December 27–28, 2026): direct PBS UI showed seven fresh guest groups, including VM 107, and scheduled maintenance succeeded. The Proxmox MCP backup and storage-content lists returned zero despite visible archives; a storage query returned 403 mentioning Datastore.Allocate. Use direct PBS Content/Verify State and PVE task logs to resolve this discrepancy. Do not treat an empty MCP list as a failed backup, and do not grant additional privileges to work around it. Historical NFS/FUSE failure and recovery records above refer to the retired VM-based PBS deployment; active PBS uses direct ZFS on Unraid. See runbooks/backup-schedule.md.
+
 Observer Disaster Recovery
 Status: Isolated full-VM restore and local service checks completed November 14; production-network recovery remains incomplete.
 

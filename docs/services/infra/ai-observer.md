@@ -4,7 +4,7 @@ Host: observer-prod-01 (192.168.30.17)
 Proxmox Host: pve-prod-01 (192.168.10.11)
 Proxmox VMID: 107
 Status: Active — Proxmox, Unraid, Komodo and UniFi integrations verified end-to-end
-Last Updated: 2026-12-27 (F11 reconciliation; prior verification dates retained)
+Last Updated: 2027-01-01 (P5-01 backup-list visibility boundary; prior reconciliation retained)
 Overview
 AI Observer provides controlled access to Homelab v3 infrastructure from AI assistants, initially ChatGPT, through Model Context Protocol (MCP).
 
@@ -313,6 +313,8 @@ tasks (4):
 - proxmox_get_task_log
 - proxmox_list_tasks
 - proxmox_wait_for_task
+P5-01 backup inventory limitation (December 27–28): proxmox_list_backups and proxmox_list_storage_content returned zero entries even though direct PBS UI displayed seven current guest groups with fresh backups. A storage query also returned 403 mentioning Datastore.Allocate. Empty/denied MCP results do not establish backup absence; corroborate with direct PBS Content, Verify State and PVE task logs. No role or token privilege expansion was made. See runbooks/backup-schedule.md.
+
 Proxmox MCP Exclusions and Read-Only Policy
 The deployed-version tool reference and v0.5.1 configuration reference describe 19 upstream toolsets and 300+ potential tools across capability levels. Do not conflate upstream availability with deployed registration. This deployment enables only the nine groups listed above. The remaining ten entire toolsets are not registered:
 Disabled toolset	Scope of withheld capabilities / reason

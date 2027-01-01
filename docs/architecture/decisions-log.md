@@ -1,6 +1,6 @@
 # Architecture Decisions Log
 
-**Last Updated:** 2026-12-27 (recovered F07 decision history; F11 and F12 reconciled)
+**Last Updated:** 2027-01-01 (P5-01/02/03/09 decisions; recovered F07 history and F11/F12 retained)
 
 ---
 
@@ -134,6 +134,16 @@
 **Limits:** This verifies host recognition and online state, not extended RAM stability testing or application-level health. Exact DIMM layout and speed have not been confirmed. No guest allocation, storage, network, or HA changes are documented for this upgrade.
 
 **Related documentation:** `architecture/compute/pve-prod-03.md`, `architecture/hardware/inventory.md`, `00-roadmap.md`.
+
+---
+
+### UPS Guest Shutdown Architecture — P5-09 (January 1, 2027)
+
+**Decision:** Retire the planned NUT clients inside Authentik and Immich. NAS NUT server and three Proxmox network clients remain responsible for power-event coordination; Proxmox handles orderly guest shutdown/startup.
+
+**Verification:** Operator confirmed existing shutdown and startup sequence works. No configuration change or new forced outage. Exact settings, timing, physical outlets and full-load runtime were not independently checked.
+
+**References:** `architecture/storage/nas-prod-01.md`, `phases/phase-5-hardening.md`.
 
 ---
 
@@ -279,7 +289,19 @@
 
 **Evidence:** Missing automatic scrub schedule confirmed; native persistent and active cron entries verified. Initial manual scrub completed December 13 at 16:44:44 CST, repaired 0 B with 0 errors. ZnapZend daemon was inactive with both historical plans enabled and no snapshots; plugin startup marker missing. Installed plugin code verified the marker mechanism; marker created, photos-only plan loaded and daemon started. Dry run passed; real snapshot `zfs-mirror/photos@2026-12-13-185049` verified and daemon remained running. No backup archives were deleted and no pool upgrade was performed.
 
-**Remaining:** Verify first scheduled scrub (expected December 15), unattended photos snapshots, daily/weekly retention over time, automatic startup following reboot, and safe sample recovery. Independent NAS-loss protection remains a separate requirement. Configuration and verification commands are maintained in `architecture/storage/nas-prod-01.md` and backup runbooks.
+**Remaining at F06:** Verify first scheduled scrub (expected December 15), unattended photos snapshots, daily/weekly retention over time, automatic startup following reboot, and safe sample recovery. See P5-03 follow-up below. Independent NAS-loss protection remains a separate requirement. Configuration and verification commands are maintained in `architecture/storage/nas-prod-01.md` and backup runbooks.
+
+---
+
+### ZnapZend Array-Start Hook and Independent Freshness Alert — P5-03 (January 1, 2027)
+
+**Decision:** Retain the existing photos-only ZnapZend policy and native scrub schedule, replace the fragile plugin autostart marker with a dataset-aware, idempotent User Scripts array-start hook, and monitor daemon/snapshot freshness separately with Healthchecks.io and Discord.
+
+**Why:** The December 20 plugin boot attempt exited without a valid plan; snapshots stopped until manual recovery December 28. The valid plan loaded when started later; early startup is suspected but pool-import timing was not independently proven. A periodic watchdog catches daemon and stale-snapshot failures, including missed heartbeats.
+
+**Evidence:** Scheduled December 15 scrub passed with zero errors; midnight snapshots resumed. Startup hook already-running and stopped-daemon paths tested January 1, old marker removed and verified absent. Watchdog `0 1 * * *`, age <25h, Healthchecks `snapshot-photos-nas-prod-01`, one-hour grace. Manual success, simulated stale snapshot (exit 1, down, Discord), normal recovery (exit 0, green) verified; credential stored separately. Actual next reboot/array start, first scheduled healthcheck, retention pruning and sample file restoration remain pending. No pool upgrade or snapshot policy change.
+
+**References:** `architecture/storage/nas-prod-01.md`, `runbooks/backup-schedule.md`, `runbooks/backup-restore.md`.
 
 ---
 
@@ -510,6 +532,16 @@ Started the migrated VM on node 03. The destination ZFS mirror was `ONLINE`, and
 **Why:** Recurrent PBS failures involved an `ESTALE` stale NFS lock descriptor over the old NFSv3-to-Unraid-FUSE datastore path. The replacement Docker deployment binds directly to NAS ZFS storage at `/mnt/zfs-mirror/backups/pbs`, eliminating that client access path. This does not prove the original upstream invalidation trigger.
 
 **Status (updated November 14):** The 02:00 scheduled PBS jobs completed `TASK OK` on **all three current Proxmox nodes**: node 01 processed CT 100 and VMs 101/104/106/107; replacement node 02 processed VM 105; node 03 processed CT 102. These runs occurred before Authentik moved. VM 104 subsequently completed a successful manual snapshot backup **from node 03** at 14:09:45 CST (32 GiB system disk and EFI disk included; approximately 44 seconds). VM 103 was destroyed before physical node replacement; its exclusion remains in the cluster backup job as a harmless stale rule. The first scheduled VM 104 backup from node 03, independent archive verification, PBS maintenance-job execution, and a full isolated VM/CT restore remain outstanding. See `runbooks/backup-schedule.md`.
+
+---
+
+### PBS Maintenance and Notification Policy — P5-01/02 (December 28, 2026)
+
+**Decision:** Keep the existing PBS retention and maintenance schedules and independent PVE/PBS warning/error Discord notification routing. No role expansion for the read-only Proxmox observer. Retain VM 106 unchanged pending a deliberate retirement decision.
+
+**Evidence:** Seven fresh December 27 backups visible in PBS (115 of 122 snapshots Verify OK). December 26 GC/verify and December 28 prune succeeded; no reason to change schedules based on a small nominal GC overrun. Node 01 task warning associated with VM 106's EFI certificate enrollment; all guest backups finished. PVE Discord test passed, PBS test previously passed; warning/error matcher inspected and its PVE descriptive comment corrected. Genuine job warning/error event delivery remains unverified; do not intentionally fail a backup. Empty observer backup listings and a 403 storage query were not treated as absence of archives.
+
+**References:** `runbooks/backup-schedule.md`, `runbooks/backup-restore.md`.
 
 ---
 
